@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="hotel_restaurant_service_view_search" model="ir.ui.view">
+        <field name="name">hotel.restaurant.service.view.search</field>
+        <field name="model">hotel.restaurant.service</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="room_booking_id"/>
+                <field name="product_id"/>
+                <filter string="Pending Orders" name="pending_orders" domain="[('order_state', '=', 'pending')]"/>
+            </search>
+        </field>
+    </record>
+    <record id="hotel_restaurant_service_view_list" model="ir.ui.view">
+        <field name="name">hotel.restaurant.service.view.list</field>
+        <field name="model">hotel.restaurant.service</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <header>
+                    <button name="%(hotel.action_get_restaurant_report)d" string="Restaurant Report" type="action" class="btn-primary" icon="fa-calendar"/>
+                    <button string="Done" type="object" name="order_prepared" class="btn btn-primary" readonly="order_state == 'Done'"/>
+                </header>
+                <field name="room_booking_id" domain="[('booking_status', '=', 'checkin')]" readonly="order_state == 'Done'"/>
+                <field name="product_id" readonly="order_state == 'Done'"/>
+                <field name="quantity" readonly="order_state == 'Done'"/>
+                <field name="price" readonly="1"/>
+                <field name="subtotal" readonly="1"/>
+                <field name="notes" readonly="order_state == 'Done'"/>
+            </list>
+        </field>
+    </record>
+    <record id="hotel_restaurant_service_action" model="ir.actions.act_window">
+        <field name="name">Hotel Restaurant Service</field>
+        <field name="res_model">hotel.restaurant.service</field>
+        <field name="context">{'search_default_pending_orders':1}</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>

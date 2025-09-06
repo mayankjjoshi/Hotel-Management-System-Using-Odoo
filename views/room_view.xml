@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="hotel_rooms_view_form" model="ir.ui.view">
+        <field name="name">hotel.rooms.form.view</field>
+        <field name="model">hotel.rooms</field>
+        <field name="arch" type="xml">
+            <form string="Hotel Rooms">
+                <header>
+                    <button name="action_book_room" string="Book This Room" type="object"
+                        class="btn-primary" />
+                    <button name="action_room_maintenance" string="Room in Maintenance"
+                        type="object" class="btn-info" invisible="room_status == 'maintenance'" />
+                    <button name="action_room_maintenance_completed" string="Maintenance Completed"
+                        type="object" class="btn-success" invisible="room_status != 'maintenance'" />
+                    <field name="room_status" widget="statusbar"
+                        statusbar_visible="available,booked,housekeeping,maintenance" />
+                </header>
+                <sheet>
+                    <group string="Room Information">
+                        <group>
+                            <field name="company_id" class="oe_inline" invisible="1" />
+                            <field name="room_no" class="oe_inline" />
+                            <field name="room_type" class="oe_inline" />
+                            <field name="room_capacity" class="oe_inline" />
+                            <field name="floor_no" class="oe_inline" />
+                            <field name="room_price" class="oe_inline" />
+                        </group>
+
+                        <group>
+                            <field name="room_image" nolabel="1" widget="image"
+                                class="oe_avatar m-0"
+                                options="{'zoom': true, 'preview_image':'room_image'}"
+                                alt="Image not available" />
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Room Facilities">
+                            <field name="room_facilities" />
+                        </page>
+                        <page string="Booking History">
+                            <field name="booking_history" class="p-4">
+                                <list>
+                                    <field name="booking_id" />
+                                    <field name="check_in_date" />
+                                    <field name="check_out_date" />
+                                    <field name="customer_id" />
+                                    <field name="booking_status" />
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Room Images">
+                            <field name="room_images" />
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="hotel_rooms_view_list" model="ir.ui.view">
+        <field name="name">hotel.rooms.list.view</field>
+        <field name="model">hotel.rooms</field>
+        <field name="arch" type="xml">
+            <list string="Hotel Rooms">
+                <field name="company_id" column_invisible="1" />
+                <field name="room_no" />
+                <field name="room_type" />
+                <field name="room_capacity" />
+                <field name="floor_no" />
+                <field name="room_price" />
+                <field name="room_status" />
+                <field name="room_facilities" />
+            </list>
+        </field>
+    </record>
+    <record id="hotel_rooms_view_kanban" model="ir.ui.view">
+        <field name="name">hotel.rooms.kanban.view</field>
+        <field name="model">hotel.rooms</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <field name="room_image" />
+                <field name="room_no" />
+                <field name="room_type" />
+                <field name="room_capacity" />
+                <field name="floor_no" />
+                <field name="room_price" />
+                <field name="room_status" />
+                <field name="room_rating"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_global_click"
+                            style="display: flex; align-items: flex-start; padding: 10px; background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);">
+                            <div class="oe_kanban_image" style="flex-shrink: 0; margin-right: 15px;">
+                                <field name="room_image" widget="image"
+                                    options="{'size': [150, 150]}" class="img-fluid rounded" />
+                            </div>
+
+                            <div class="oe_kanban_details" style="flex: 1;">
+                                <strong class="oe_kanban_title"
+                                    style="font-size: 16px; color: #2C3E50;"> Room No: <field
+                                        name="room_no" />
+                                </strong>
+
+                                <div class="oe_kanban_content"
+                                    style="margin-top: 5px; font-size: 14px; color: #34495E;">
+                                    <i class="fa fa-bed" style="margin-right: 5px;"></i> Room Type: <field
+                                        name="room_type" />
+                                </div>
+
+                                <div class="oe_kanban_content"
+                                    style="margin-top: 5px; font-size: 14px; color: #34495E;">
+                                    <i class="fa fa-users" style="margin-right: 5px;"></i> Room
+                                    Capacity: <field name="room_capacity" />
+                                </div>
+
+                                <div class="oe_kanban_content"
+                                    style="margin-top: 5px; font-size: 14px; color: #34495E;">
+                                    <i class="fa fa-building" style="margin-right: 5px;"></i> Floor
+                                    No: <field name="floor_no" />
+                                </div>
+
+                                <hr style="border-top: 1px solid #EAECEE; margin: 10px 0;" />
+                                <div class="oe_kanban_content"
+                                    style="margin-top: 5px; font-size: 14px; color: #34495E;">
+                                    <i class="fa fa-money" style="margin-right: 5px;"></i> Room
+                                    Price: ₹<field name="room_price" widget="monetary" />
+                                </div>
+
+                                <div class="oe_kanban_content"
+                                    style="margin-top: 5px; font-size: 14px; color: #34495E;">
+                                    <i class="fa fa-info-circle" style="margin-right: 5px;"></i>
+                                    Room Status: <field name="room_status"
+                                        style="color:green;" />
+                                </div>
+
+                                <div class="oe_kanban_content">
+                                    <div class="badge bg-success text-white position-absolute top-0 end-0 p-2 mt-2 me-2">
+                                        <field name="room_rating" class="me-2"/>
+                                        <i class="fa fa-star" title="Room Rating"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="hotel_room_image_view_list" model="ir.ui.view">
+        <field name="name">hotel.room.image.view.list</field>
+        <field name="model">hotel.room.image</field>
+        <field name="arch" type="xml">
+            <list string="Room Images">
+                <field name="image" widget="image" options="{'size': [250, 250]}" />
+            </list>
+        </field>
+    </record>
+    <record id="hotel_room_image_view_form" model="ir.ui.view">
+        <field name="name">hotel.room.image.view.form</field>
+        <field name="model">hotel.room.image</field>
+        <field name="arch" type="xml">
+            <form string="Room Images">
+                <sheet>
+                    <field name="image" widget="image" options="{'size': [500, 500]}" />
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="hotel_facilities_view_form" model="ir.ui.view">
+        <field name="name">hotel.facilities.form.view</field>
+        <field name="model">hotel.facilities</field>
+        <field name="arch" type="xml">
+            <form string="Hotel Facilities">
+                <sheet>
+                    <group>
+                        <field name="name" class="oe_inline" />
+                        <field name="description" class="oe_inline" />
+                        <field name="price" class="oe_inline" />
+                        <field name="facility_image" widget="image" options="{'size':[150,150]}" />
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="hotel_facilities_view_list" model="ir.ui.view">
+        <field name="name">hotel.facilities.list.view</field>
+        <field name="model">hotel.facilities</field>
+        <field name="arch" type="xml">
+            <list string="Hotel Facilities">
+                <field name="name" />
+                <field name="description" />
+                <field name="price" />
+            </list>
+        </field>
+    </record>
+    <record id="hotel_facilities_view_kanban" model="ir.ui.view">
+        <field name="name">hotel.facilities.view.kanban</field>
+        <field name="model">hotel.facilities</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_global_click"
+                            style="display: flex; align-items: flex-start;">
+                            <div class="oe_kanban_image" style="flex-shrink: 0; margin-right: 10px;">
+                                <field name="facility_image" nolabel="1" widget="image"
+                                    options="{'size':[150,150]}" />
+                            </div>
+                            <div class="oe_kanban_details" style="flex: 1;">
+                                <div>
+                                    <strong class="oe_kanban_title">Facility Name:
+                                    </strong>
+                                    <field name="name" />
+                                </div>
+                                <div>
+                                    <strong class="oe_kanban_content">Value Added: ₹</strong>
+                                    <field name="price" widget="monetary" />
+                                </div>
+                                <hr />
+                                <div>
+                                    <strong class="oe_kanban_content">Description:
+                                    </strong>
+                                    <field name="description" />
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="hotel_seasonal_pricing_view_list" model="ir.ui.view">
+        <field name="name">hotel.seasonal.pricing.view.list</field>
+        <field name="model">hotel.seasonal.pricing</field>
+        <field name="arch" type="xml">
+            <list string="Seasonal Pricing">
+                <field name="season_title" />
+                <field name="start_date" />
+                <field name="end_date" />
+                <field name="seasonal_price" />
+            </list>
+        </field>
+    </record>
+    <record id="hotel_seasonal_pricing_view_form" model="ir.ui.view">
+        <field name="name">hotel.seasonal.pricing.view.form</field>
+        <field name="model">hotel.seasonal.pricing</field>
+        <field name="arch" type="xml">
+            <form string="Seasonal Pricing">
+                <group string="Seasonal Pricing">
+                    <field name="season_title" />
+                    <field name="start_date" />
+                    <field name="end_date" />
+                    <field name="seasonal_price" />
+                </group>
+            </form>
+        </field>
+    </record>
+    <record id="hotel_room_booking_view_calendar" model="ir.ui.view">
+        <field name="name">hotel.room.booking.view.calendar</field>
+        <field name="model">hotel.room.booking</field>
+        <field name="arch" type="xml">
+            <calendar string="Room Status" mode="month" date_start="check_in_date"
+                date_stop="check_out_date" color="booking_status" event_open_popup="true" quick_create="true" quick_create_view_id="%(hotel.hotel_room_booking_form)d">
+                <field name="check_in_date" />
+                <field name="check_out_date" />
+                <field name="customer_id" />
+                <field name="total_price" />
+                <field name="num_of_persons" />
+                <field name="deposit" />
+            </calendar>
+        </field>
+    </record>
+    <record id="hotel_rooms_booking_calendar_temp_action" model="ir.actions.act_window">
+        <field name="name">Room Booking calendar</field>
+        <field name="res_model">hotel.room.booking</field>
+        <field name="view_mode">calendar</field>
+        <field name="view_id" ref="hotel_room_booking_view_calendar"/>
+        <field name="context">{'edit':0, 'delete':0, 'search_default_pending_transportation':1}</field>
+    </record>
+
+    <record id="hotel_rooms_action" model="ir.actions.act_window">
+        <field name="name">Hotel Rooms</field>
+        <field name="res_model">hotel.rooms</field>
+        <field name="view_mode">kanban,list,form</field>
+    </record>
+    <record id="hotel_room_facilities_action" model="ir.actions.act_window">
+        <field name="name">Rooms Facilities</field>
+        <field name="res_model">hotel.facilities</field>
+        <field name="view_mode">kanban,list,form</field>
+    </record>
+    <record id="hotel_seasonal_pricing_action" model="ir.actions.act_window">
+        <field name="name">Seasonal Pricing</field>
+        <field name="res_model">hotel.seasonal.pricing</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>

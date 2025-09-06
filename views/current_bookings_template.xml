@@ -1,0 +1,320 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="current_bookings_template" name="Current Bookings">
+        <t t-call="website.layout">
+            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+
+            <div class="container mt-4">
+                <t t-set="head">
+                    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-kenU1KFdBIe4zVF0s0G1M5b4hcpxyD9F7jL+jjXkk+Q2h455rYXK/7HAuoJl+0I4" crossorigin="anonymous"></script>
+                    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+                </t>
+                <t t-if="not room_bookings and not hall_bookings">
+                    <div class="alert alert-info text-center mt-3">
+                        <i class="fa fa-info-circle"/> You don't have any current bookings <a href="/" class="alert-link">Book Now</a>.
+                    </div>
+                </t>
+                
+                <t t-if="room_bookings or hall_bookings">
+                    <h3 class="text-center mb-4">My Current Bookings</h3>
+                    <div class="row">
+                        <t t-foreach="room_bookings" t-as="booking">
+                            <div class="col-md-6 mb-4">
+                                <div class="card h-100 shadow">
+                                    <div t-attf-class="card-header text-white {{booking.booking_status == 'confirm' and 'bg-success' or (booking.booking_status == 'checkin' and 'bg-primary' or 'bg-secondary')}}">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <h5 class="card-title mb-0">
+                                                <i class="fa-solid fa-ticket me-2"></i>Booking Reference: <t t-esc="booking.booking_id"/>
+                                            </h5>
+                                            <span t-attf-class="badge {{booking.booking_status == 'confirm' and 'bg-light text-success' or (booking.booking_status == 'checkin' and 'bg-light text-primary' or 'bg-light text-secondary')}}">
+                                                <t t-if="booking.booking_status == 'confirm'">Confirmed</t>
+                                                <t t-elif="booking.booking_status == 'checkin'">Checked In</t>
+                                                <t t-else="">Checked Out</t>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row mb-3">
+                                            <div class="col-md-6">
+                                                <h6 class="text-muted"><i class="fa fa-bed me-2"></i>Room Details</h6>
+                                                <p class="mb-1">
+                                                    Room: <span class="fw-bold"><t t-esc="booking.room_id.room_no"/></span>
+                                                </p>
+                                                <p class="mb-1">
+                                                    Capacity: <span class="fw-bold"><t t-esc="booking.room_id.room_capacity"/> persons</span>
+                                                </p>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <h6 class="text-muted"><i class="fa fa-calendar me-2"></i>Booking Period</h6>
+                                                <p class="mb-1 small">
+                                                    Check-in: <span class="fw-bold"><t t-esc="booking.check_in_date + datetime.timedelta(hours=5, minutes=30)"/></span>
+                                                </p>
+                                                <p class="mb-1 small">
+                                                    Check-out: <span class="fw-bold"><t t-esc="booking.check_out_date + datetime.timedelta(hours=5, minutes=30)"/></span>
+                                                </p>
+                                                <p class="mb-1 small">
+                                                    Duration: <span class="fw-bold"><t t-esc="'%.1f' % booking.hours"/> hours</span>
+                                                </p>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="row mb-3">
+                                            <div class="col-md-6">
+                                                <h6 class="text-muted"><i class="fa fa-money-bill me-2"></i>Payment Details</h6>
+                                                <p class="mb-1">
+                                                    Total Price: <span class="fw-bold"><t t-esc="booking.company_id.currency_id.symbol"/><t t-esc="'%.2f' % booking.total_price"/></span>
+                                                </p>
+                                                <p class="mb-1">
+                                                    Amount Paid: <span class="fw-bold"><t t-esc="booking.company_id.currency_id.symbol"/><t t-esc="'%.2f' % booking.amount_paid"/></span>
+                                                </p>
+                                                <p class="mb-1">
+                                                    Balance: <span class="fw-bold"><t t-esc="booking.company_id.currency_id.symbol"/><t t-esc="'%.2f' % (booking.total_price - booking.amount_paid)"/></span>
+                                                </p>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <h6 class="text-muted"><i class="fa fa-building me-2"></i>Hotel</h6>
+                                                <p class="mb-1">
+                                                    <span class="fw-bold"><t t-esc="booking.company_id.name"/></span>
+                                                </p>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Services Section - Conditional Based on Booking Status -->
+                                        <div class="mt-4">
+                                            <div class="row">
+                                                <div class="col-6 text-left">
+                                                    <h6 class="text-muted border-bottom pb-2 mb-3"><i class="fa fa-concierge-bell me-2"></i>Available Services</h6>
+                                                </div>
+                                                <div class="col-6 text-right">
+                                                    <a t-attf-href="/hotel/my-services/#{booking.id}" class="text-primary border-bottom pb-2 mb-3"><i class="fa fa-concierge-bell me-2"></i>Taken Services</a>
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- Confirmed Bookings: Transportation + Cancel -->
+                                            <t t-if="booking.booking_status == 'confirm'">
+                                                <div class="row">
+                                                    <div class="col-6">
+                                                        <a t-attf-href="/hotel/transportation/#{booking.id}/#{booking.company_id.id}" class="btn btn-outline-primary w-100 mb-2">
+                                                            <i class="fa fa-car me-2"></i>Transport
+                                                        </a>
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <t t-set="cancel_charge" t-value="request.env['default.prices'].sudo().search([], limit=1).default_cancelation_charge"/>
+                                                        <button
+                                                            class="btn btn-outline-danger w-100 mb-2"
+                                                            t-att-data-booking-id = "booking.id"
+                                                            t-att-data-place = "'room'"
+                                                            onclick="javascript:cancel_booking(this);">
+                                                            <i class="fa fa-times-circle me-2"></i>Cancel Booking
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </t>
+                                            
+                                            <!-- Checked-in Bookings: All Services -->
+                                            <t t-if="booking.booking_status == 'checkin'">
+                                                <div class="row">
+                                                    <div class="col-md-4">
+                                                        <a t-attf-href="/hotel/transportation/#{booking.id}/#{booking.company_id.id}" class="btn btn-outline-primary w-100 mb-2">
+                                                            <i class="fa fa-car me-2"></i>Transport
+                                                        </a>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <a t-attf-href="/hotel/laundry/#{booking.id}" class="btn btn-outline-primary w-100 mb-2">
+                                                            <i class="fa-solid fa-shirt me-2"></i>Laundry
+                                                        </a>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <a t-attf-href="/hotel/restaurant/#{booking.id}" class="btn btn-outline-primary w-100 mb-2">
+                                                            <i class="fas fa-hamburger me-2"></i>Restaurant
+                                                        </a>
+                                                    </div>
+                                                </div>
+                                            </t>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer bg-light">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <small class="text-muted">
+                                                <i class="fa fa-clock me-1"></i>Last updated: <t t-esc="booking.write_date"/>
+                                            </small>
+                                            <a t-attf-href="/hotel/#{booking.id}/room-invoice" class="btn btn-sm btn-outline-secondary">
+                                                <i class="fa fa-eye me-1"></i>View Current Invoice
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                        <t t-foreach="hall_bookings" t-as="booking">
+                            <div class="col-md-6 mb-4">
+                                <div class="card h-100 shadow">
+                                    <div t-attf-class="card-header text-white {{booking.booking_status == 'confirm' and 'bg-success' or (booking.booking_status == 'ongoing' and 'bg-primary' or 'bg-secondary')}}">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <h5 class="card-title mb-0">
+                                                <i class="fa-solid fa-ticket me-2"></i>Booking Reference: <t t-esc="booking.booking_id"/>
+                                            </h5>
+                                            <span t-attf-class="badge {{booking.booking_status == 'confirm' and 'bg-light text-success' or (booking.booking_status == 'ongoing' and 'bg-light text-primary' or 'bg-light text-secondary')}}">
+                                                <t t-if="booking.booking_status == 'confirm'">Confirmed</t>
+                                                <t t-elif="booking.booking_status == 'ongoing'">Ongoing</t>
+                                                <t t-else="">Completed</t>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row mb-3">
+                                            <div class="col-md-6">
+                                                <h6 class="text-muted"><i class="fa fa-building me-2"></i>Hall Details</h6>
+                                                <p class="mb-1">
+                                                    Hall: <span class="fw-bold"><t t-esc="booking.hall_id.hall_no"/></span>
+                                                </p>
+                                                <p class="mb-1">
+                                                    Capacity: <span class="fw-bold"><t t-esc="booking.hall_id.hall_capacity"/> persons</span>
+                                                </p>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <h6 class="text-muted"><i class="fa fa-calendar me-2"></i>Booking Period</h6>
+                                                <p class="mb-1 small">
+                                                    Ongoing Date: <span class="fw-bold"><t t-esc="booking.ongoing_date + datetime.timedelta(hours=5, minutes=30)"/></span>
+                                                </p>
+                                                <p class="mb-1 small">
+                                                    Complete Date: <span class="fw-bold"><t t-esc="booking.complete_date + datetime.timedelta(hours=5, minutes=30)"/></span>
+                                                </p>
+                                                <p class="mb-1 small">
+                                                    Duration: <span class="fw-bold"><t t-esc="'%.1f' % booking.hours"/> hours</span>
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div class="row mb-3">
+                                            <div class="col-md-6">
+                                                <h6 class="text-muted"><i class="fa fa-money-bill me-2"></i>Payment Details</h6>
+                                                <p class="mb-1">
+                                                    Total Price: <span class="fw-bold"><t t-esc="booking.company_id.currency_id.symbol"/><t t-esc="'%.2f' % booking.total_price"/></span>
+                                                </p>
+                                                <p class="mb-1">
+                                                    Amount Paid: <span class="fw-bold"><t t-esc="booking.company_id.currency_id.symbol"/><t t-esc="'%.2f' % booking.amount_paid"/></span>
+                                                </p>
+                                                <p class="mb-1">
+                                                    Balance: <span class="fw-bold"><t t-esc="booking.company_id.currency_id.symbol"/><t t-esc="'%.2f' % (booking.total_price - booking.amount_paid)"/></span>
+                                                </p>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <h6 class="text-muted"><i class="fa fa-building me-2"></i>Hotel</h6>
+                                                <p class="mb-1">
+                                                    <span class="fw-bold"><t t-esc="booking.company_id.name"/></span>
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div class="row mb-3" t-if="booking.booking_status == 'confirm'">
+                                            <div class="col-md-6">
+                                                <button
+                                                    class="btn btn-outline-danger w-100 mb-2"
+                                                    t-att-data-booking-id = "booking.id"
+                                                    t-att-data-place = "'hall'"
+                                                    onclick="javascript:cancel_booking(this);">
+                                                    <i class="fa fa-times-circle me-2"></i>Cancel Booking
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer bg-light">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <small class="text-muted">
+                                                <i class="fa fa-clock me-1"></i>Last updated: <t t-esc="booking.write_date"/>
+                                            </small>
+                                            <a t-attf-href="/hotel/#{booking.id}/hall-invoice" class="btn btn-sm btn-outline-secondary">
+                                                <i class="fa fa-eye me-1"></i>View Current Invoice
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </t>
+                <!-- Success Modal -->
+                <div class="modal fade" id="cancelSuccessModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header bg-success text-white">
+                                <h5 class="modal-title">Booking Cancellation</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                    aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body text-center py-4">
+                                <i class="fas fa-check-circle text-success fa-4x mb-3"></i>
+                                <h4>Booking Cancellation Successful</h4>
+                                <p id="success-message">Laundry order confirmed. Charges will be added to your invoice.</p>
+                            </div>
+                            <div class="modal-footer">
+                                <a href="/current/bookings" class="btn btn-primary">View My Bookings</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="loader" style="display: none;">
+                    <div id="loading-overlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.5); display: flex; justify-content: center; align-items: center; z-index: 9999;">
+                        <div class="spinner-border text-light" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <script>
+                    function cancel_booking(button) {
+                        const confirmation = confirm("Are you sure you want to cancel this booking?");
+                        if (confirmation) {
+                            const booking_id = button.getAttribute('data-booking-id');
+                            const place = button.getAttribute('data-place');
+                            
+                            const data = {
+                                'booking_id': booking_id,
+                                'place': place
+                            };
+
+                            document.getElementById('loader').style.display = 'flex';
+
+                           fetch ('/hotel/booking/cancel', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json'
+                                },
+                                body: JSON.stringify(data)
+                            })
+                            .then(response => response.json())
+                            .then(data => {
+                                document.getElementById('loader').style.display = 'none';
+
+                                if (data.result.success) {
+                                    const msg = "Your booking has been successfully cancelled. The cancellation fee has been deducted from your deposit, and the remaining balance will be transferred to you within 3 business days. An invoice has been sent to your email.";
+                                    document.getElementById('success-message').textContent = msg;
+
+                                    var successModal = new bootstrap.Modal(document.getElementById('cancelSuccessModal'));
+                                    successModal.show();
+
+                                    document.getElementById('cancelSuccessModal').addEventListener('hidden.bs.modal', function () {
+                                        window.location.href = data.result.url;
+                                    });
+                                } else {
+                                    if (data.result.msg){
+                                        alert(data.result.msg);
+                                    }
+                                    else {
+                                        alert('An issue occurred while processing your cancellation. Please contact the hotel for assistance.');
+                                    }
+                                }
+                            })
+                            .catch(error => {
+                                document.getElementById('loader').style.display = 'none';
+                                console.error('Error:', error);
+                                alert('An error occurred while processing your request');
+                            });
+                        }
+                    }
+                </script>
+            </div>
+        </t>
+    </template>
+
+</odoo>

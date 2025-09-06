@@ -1,0 +1,16 @@
+<odoo>
+    <data>
+        <record id="website_menu_my_bookings" model="website.menu">
+            <field name="name">My Bookings</field>
+            <field name="url">/my/bookings</field>
+            <field name="parent_id" ref="website.main_menu"/>
+            <field name="sequence" type="int">61</field>
+        </record>
+        <record id="website_menu_current_bookings" model="website.menu">
+            <field name="name">Current Bookings</field>
+            <field name="url">/current/bookings</field>
+            <field name="parent_id" ref="website.main_menu"/>
+            <field name="sequence" type="int">62</field>
+        </record>
+    </data>
+</odoo>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="hall_booking_report_form" model="ir.ui.view">
+        <field name="name">hall.booking.report.form</field>
+        <field name="model">hall.booking.report</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="start_date" />
+                    <field name="end_date" />
+                    <field name="hall_id" domain="[('company_id','=',company_id)]" />
+                    <field name="booking_status" />
+                    <field name="report_type" />
+                </group>
+                <footer>
+                    <button name="get_hall_booking_report" string="Get Report" type="object" class="btn-primary" />
+                    <button string="Cancel" class="btn-danger" special="cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_get_hall_booking_report" model="ir.actions.act_window">
+        <field name="name">Get Hall Booking Report</field>
+        <field name="res_model">hall.booking.report</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="view_id" ref="hall_booking_report_form"/>
+    </record>
+</odoo>

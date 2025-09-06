@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Room Guest Reviews -->
+
+    <record id="guest_reviews_view_search" model="ir.ui.view">
+        <field name="name">guest.reviews.view.search</field>
+        <field name="model">guest.reviews</field>
+        <field name="arch" type="xml">
+            <search string="Guest Room Reviews">
+                <field name="booking_id" />
+                <filter name="high_hotel_rating" string="Hotel ≥ 4"
+                    domain="[('hotel_rating','>=','4')]" />
+                <filter name="high_room_rating" string="Room ≥ 4"
+                    domain="[('room_rating','>=','4')]" />
+                <filter name="low_hotel_rating" string="Hotel &lt; 4"
+                    domain="[('hotel_rating','&lt;','4')]" />
+                <filter name="low_room_rating" string="Room &lt; 4"
+                    domain="[('room_rating','&lt;','4')]" />
+                <filter name="recent" string="Last 30 Days"
+                    domain="[('review_date','&gt;=', (context_today() - relativedelta(days=30)))]" />
+                <separator />
+                <field name="review_date" />
+                <group expand="1" string="Group By">
+                    <filter name="group_by_hotel" string="Hotel Rating"
+                        context="{'group_by':'hotel_rating'}" />
+                    <filter name="group_by_room" string="Room Rating"
+                        context="{'group_by':'room_rating'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="guest_reviews_view_list" model="ir.ui.view">
+        <field name="name">guest.reviews.view.list</field>
+        <field name="model">guest.reviews</field>
+        <field name="arch" type="xml">
+            <list string="Guest Room Reviews">
+                <field name="booking_id" />
+                <field name="hotel_rating" />
+                <field name="room_rating" />
+                <field name="review_date" />
+            </list>
+        </field>
+    </record>
+
+    <record id="guest_reviews_view_form" model="ir.ui.view">
+        <field name="name">guest.reviews.view.form</field>
+        <field name="model">guest.reviews</field>
+        <field name="arch" type="xml">
+            <form string="Guest Room Review">
+                <sheet>
+                    <group>
+                        <field name="booking_id" context="{'default_state':'done'}" />
+                        <field name="review_date" />
+                    </group>
+                    <group>
+                        <field name="hotel_rating" widget="rating" />
+                        <field name="room_rating" widget="rating" />
+                    </group>
+                    <notebook>
+                        <page string="Review">
+                            <field name="review_text" colspan="2"
+                                placeholder="Guest’s detailed feedback…" />
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="guest_reviews_action" model="ir.actions.act_window">
+        <field name="name">Guest Room Reviews</field>
+        <field name="res_model">guest.reviews</field>
+        <field name="view_mode">search,list,form</field>
+        <field name="context">{'edit':0, 'delete':0, 'create': 0, 'search_default_group_by_room': 1}</field>
+    </record>
+
+    <!-- Hall Guest Reviews -->
+
+    <record id="guest_reviews_hall_view_search" model="ir.ui.view">
+        <field name="name">guest.reviews.hall.view.search</field>
+        <field name="model">guest.reviews.hall</field>
+        <field name="arch" type="xml">
+            <search string="Guest Hall Reviews">
+                <field name="booking_id" />
+                <filter name="high_hotel_rating" string="Hotel ≥ 4"
+                    domain="[('hotel_rating','>=','4')]" />
+                <filter name="high_hall_rating" string="Hall ≥ 4"
+                    domain="[('hall_rating','>=','4')]" />
+                <filter name="low_hotel_rating" string="Hotel &lt; 4"
+                    domain="[('hotel_rating','&lt;','4')]" />
+                <filter name="low_hall_rating" string="Hall &lt; 4"
+                    domain="[('hall_rating','&lt;','4')]" />
+                <filter name="recent" string="Last 30 Days"
+                    domain="[('review_date','&gt;=', (context_today() - relativedelta(days=30)))]" />
+                <separator />
+                <field name="review_date" />
+                <group expand="1" string="Group By">
+                    <filter name="group_by_hotel" string="Hotel Rating"
+                        context="{'group_by':'hotel_rating'}" />
+                    <filter name="group_by_hall" string="Hall Rating"
+                        context="{'group_by':'hall_rating'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="guest_reviews_hall_view_list" model="ir.ui.view">
+        <field name="name">guest.reviews.hall.view.list</field>
+        <field name="model">guest.reviews.hall</field>
+        <field name="arch" type="xml">
+            <list string="Guest Hall Reviews">
+                <field name="booking_id" />
+                <field name="hotel_rating" />
+                <field name="hall_rating" />
+                <field name="review_date" />
+            </list>
+        </field>
+    </record>
+
+    <record id="guest_reviews_hall_view_form" model="ir.ui.view">
+        <field name="name">guest.reviews.hall.view.form</field>
+        <field name="model">guest.reviews.hall</field>
+        <field name="arch" type="xml">
+            <form string="Guest Hall Review">
+                <sheet>
+                    <group>
+                        <field name="booking_id" />
+                        <field name="review_date" />
+                    </group>
+                    <group>
+                        <field name="hotel_rating" widget="rating" />
+                        <field name="hall_rating" widget="rating" />
+                    </group>
+                    <notebook>
+                        <page string="Review">
+                            <field name="review_text" colspan="2" />
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="guest_reviews_hall_action" model="ir.actions.act_window">
+        <field name="name">Guest Hall Reviews</field>
+        <field name="res_model">guest.reviews.hall</field>
+        <field name="view_mode">search,list,form</field>
+        <field name="context">{'edit':0, 'delete':0, 'create': 0, 'search_default_group_by_hall': 1}</field>
+    </record>
+
+</odoo>

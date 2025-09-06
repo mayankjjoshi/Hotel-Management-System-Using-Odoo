@@ -1,0 +1,560 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Hotel Selection Template -->
+    <template id="hotel_selection" name="Hotel Selection">
+        <t t-call="website.layout">
+            <div class="container py-5">
+                <div class="text-center mb-5">
+                    <h1 class="display-4 mb-3">Welcome to Our Hotel Network</h1>
+                    <p class="lead">Select a hotel to start your booking journey</p>
+                </div>
+                
+                <div class="row row-cols-1 row-cols-md-3 g-4">
+                    <t t-foreach="companies" t-as="company">
+                        <div class="col">
+                            <div class="card h-100 shadow">
+                                <t t-if="company.logo">
+                                    <img t-att-src="'data:image/png;base64,' + str(company.logo.decode('utf-8') if company.logo else '')" class="card-img-top" alt="Hotel Logo" style="height: 200px; object-fit: cover;"/>
+                                </t>
+                                <t t-else="">
+                                    <img src="/hotel/static/src/img/no_image.jpeg" class="card-img-top" alt="Default Hotel" style="height: 200px; object-fit: contain;"/>
+                                </t>
+                                <div class="card-body">
+                                    <h5 class="card-title"><t t-esc="company.name"/></h5>
+                                    <p class="card-text"><t t-esc="company.street or ''"/> <t t-esc="company.city or ''"/></p>
+                                    <a t-att-href="'/hotel/%s' % company.id" class="btn btn-primary">Select This Hotel</a>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- Hotel Booking Options Template -->
+    <template id="hotel_booking_options" name="Hotel Booking Options">
+        <t t-call="website.layout">
+            <t t-if="not available">
+                <div class="alert alert-warning d-flex justify-content-center mt-3" role="alert">
+                    <p class="col-md-6"><span t-esc="msg"/> <a href="/" class="btn btn-primary col-md-3 ms-2">Go to Hotels</a></p>
+                </div>
+            </t>
+            <t t-else="">
+                <div class="container py-5">
+                    <div class="text-center mb-5">
+                        <h1 class="display-4 mb-3">Welcome to <t t-esc="company.name"/></h1>
+                        <p class="lead">What would you like to book today?</p>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card mb-4 shadow-sm">
+                                <img src="/hotel/static/src/img/room_website.jpeg" class="card-img-top" alt="Room" style="height: 300px; object-fit: cover;"/>
+                                <div class="card-body text-center">
+                                    <h3 class="card-title">Book a Room</h3>
+                                    <p class="card-text">Find and book the perfect room for your stay.</p>
+                                    <a t-att-href="'/hotel/%s/room_booking' % company.id" class="btn btn-primary btn-lg">View Rooms</a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card mb-4 shadow-sm">
+                                <img src="/hotel/static/src/img/hall_website.jpeg" class="card-img-top" alt="Hall" style="height: 300px; object-fit: cover;"/>
+                                <div class="card-body text-center">
+                                    <h3 class="card-title">Book a Hall</h3>
+                                    <p class="card-text">Reserve a hall for your event or meeting.</p>
+                                    <a t-att-href="'/hotel/%s/hall_booking' % company.id" class="btn btn-primary btn-lg">View Halls</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <!-- Template for Room Booking List Page -->
+    <template id="hotel_room_booking_website_list" name="Hotel Room Booking List">
+        <t t-call="website.layout">
+            <div class="container py-4">
+                <form t-attf-action="#" method="GET" id="room_filter_form" class="bg-light p-4 rounded shadow-sm">
+                    <div class="row g-3 align-items-center">
+                        <div class="col-md-4 col-12">
+                            <div class="form-group mb-0">
+                                <label for="check_in_date" class="form-label fw-bold">Check-in Date</label>
+                                <input type="datetime-local" 
+                                    id="check_in_date" 
+                                    name="check_in_date" 
+                                    class="form-control datepicker" 
+                                    t-att-value="dates[0]" 
+                                    t-att-min="datetime.datetime.now().strftime('%Y-%m-%dT%H:00')" 
+                                    required="required" 
+                                    aria-describedby="checkinHelp"/>
+                                <small id="checkinHelp" class="form-text text-muted">Select arrival date</small>
+                                <div class="invalid-feedback" id="checkinError"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 col-12">
+                            <div class="form-group mb-0">
+                                <label for="check_out_date" class="form-label fw-bold">Check-out Date</label>
+                                <input type="datetime-local" 
+                                    id="check_out_date" 
+                                    name="check_out_date" 
+                                    class="form-control datepicker" 
+                                    t-att-value="dates[1]" 
+                                    t-att-min="dates[0]"
+                                    required="required" 
+                                    aria-describedby="checkoutHelp" />
+                                <small id="checkoutHelp" class="form-text text-muted">Select departure date</small>
+                                <div class="invalid-feedback" id="checkoutError"></div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4 col-12">
+                            <t t-if="dates[0]">
+                                <div class="d-flex justify-content-between">
+                                    <button type="submit" class="btn btn-primary w-40 py-2 mb-4" aria-label="Search available rooms">
+                                        <i class="fa fa-search me-2"></i> Search Rooms
+                                    </button>
+                                    <a t-att-href="'/hotel/%s/room_booking' % company.id" class="btn btn-primary w-40 py-2 mb-4 text-white text-decoration-none">
+                                        <i class="fa fa-trash me-2"></i> Clear Search
+                                    </a>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <button type="submit" class="btn btn-primary w-100 py-2" aria-label="Search available rooms">
+                                    <i class="fa fa-search me-2"></i> Search Rooms
+                                </button>
+                            </t>
+                        </div>
+
+                    </div>
+                </form>
+            </div>
+
+            <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    const form = document.getElementById('room_filter_form');
+                    const checkIn = document.getElementById('check_in_date');
+                    const checkOut = document.getElementById('check_out_date');
+
+                    form.addEventListener('submit', function(e) {
+                        e.preventDefault();
+                        
+                        // Basic date validation
+                        if (new Date(checkIn.value) &lt; new Date(new Date().getTime() - 2 * 60 * 1000)) {
+                            checkIn.classList.add('is-invalid');
+                            document.getElementById('checkinError').textContent = 
+                                'Checkin Date must be from future';
+                            return;
+                        }
+                        if (new Date(checkOut.value) &lt;= new Date(checkIn.value)) {
+                            checkOut.classList.add('is-invalid');
+                            document.getElementById('checkoutError').textContent = 
+                                'Check-out date must be after check-in date';
+                            return;
+                        }
+                        form.submit();
+                    });
+
+                    checkIn.addEventListener('change', () => {
+                        checkOut.min = checkIn.value;
+                        if (new Date(checkOut.value) &lt; new Date(checkIn.value)) {
+                            checkOut.value = checkIn.value;
+                        }
+                    });
+                });
+            </script>
+
+            <t t-if="not available">
+                <div class="alert alert-warning d-flex justify-content-center mt-3" role="alert">
+                    <p class="col-md-6"><span t-esc="msg"/> <a href="/" class="btn btn-primary col-md-3 ms-2">Go to Hotels</a></p>
+                </div>
+            </t>
+            <t t-else="">
+                <div class="container py-5">
+                    <t t-if="available_rooms">
+                        <div class="text-center mb-5">
+                            <h3 class="mb-3">Rooms at <t t-esc="company.name"/></h3>
+                            <p class="lead">Choose from our selection of comfortable rooms</p>
+                        </div>
+                        <div class="row row-cols-1 row-cols-md-3 g-4">
+                            <t t-foreach="available_rooms" t-as="room">
+                                <div class="col">
+                                    <div class="card h-100 shadow">
+                                        <t t-if="room.room_image">
+                                            <img t-att-src="'data:image/png;base64,' + str(room.room_image.decode('utf-8') if room.room_image else '')" class="card-img-top img-fluid" alt="Room Image" style="height: 200px; object-fit: cover;"/>
+                                        </t>
+                                        <t t-else="">
+                                            <img src="/hotel/static/src/img/no_image.png" class="card-img-top" alt="Room Image" style="height: 200px; object-fit: contain;"/>
+                                        </t>
+                                        <div class="card-body">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <h5 class="card-title">Room <t t-esc="room.room_no"/> - <t t-esc="room.room_type"/></h5>
+                                                <span class="badge bg-success">
+                                                    <t t-esc="room.room_rating"/>
+                                                    <i class="fa fa-star me-1"></i>
+                                                </span>
+                                            </div>
+                                            <p class="card-text">
+                                                <strong>Room Number:</strong> <t t-esc="room.room_no"/>
+                                            </p>
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <span class="badge bg-info">
+                                                    <i class="fa fa-users me-1"></i>
+                                                    <t t-esc="room.room_capacity"/> persons
+                                                </span>
+                                                <span class="badge bg-warning">
+                                                    <i class="fa fa-tag me-1"></i>
+                                                    <t t-esc="room.company_id.currency_id.symbol"/><t t-esc="room.room_price"/>/hour
+                                                </span>
+                                            </div>
+                                            <div class="mb-3">
+                                                <small class="text-muted">
+                                                    <i class="fa fa-check-circle me-1"></i>
+                                                    <t t-esc="len(room.room_facilities)"/> amenities included
+                                                </small>
+                                            </div>
+                                            <div class="mt-3">
+                                                <a t-att-href="'/hotel/%s/room_booking_list' % (room.id)" 
+                                                class="btn btn-primary w-100">
+                                                    <i class="fa fa-calendar-check me-2"></i>Book Now
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <h1 class="mb-4">No Rooms at <t t-esc="company.name"/></h1>
+                    </t>
+                </div>
+            </t>
+        </t>
+    </template>
+
+
+    <!-- Template for Room Booking Page -->
+    <template id="hotel_room_booking_website_form" name="Hotel Room Booking">
+        <t t-call="website.layout">
+            <t t-if="not available">
+                <div class="alert alert-warning d-flex justify-content-center mt-3" role="alert">
+                    <p class="col-md-6"><span t-esc="msg"/> <a href="/" class="btn btn-primary col-md-3 ms-2">Go to Hotels</a></p>
+                </div>
+            </t>
+            <t t-else="">
+                <t t-set="head">
+                    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-kenU1KFdBIe4zVF0s0G1M5b4hcpxyD9F7jL+jjXkk+Q2h455rYXK/7HAuoJl+0I4" crossorigin="anonymous"></script>
+                    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+                    <style>
+                        .btn-group button {
+                            position: relative;
+                            padding: 0;
+                            border: none;
+                            width: 70px;
+                            height: 70px;
+                            display: flex;
+                            justify-content: center;
+                            align-items: center;
+                            overflow: hidden;
+                        }
+
+                        .btn-img {
+                            height: 100%;
+                            width: 100%;
+                            object-fit: cover;
+                        }
+
+                        .btn-group button:hover .btn-img {
+                            opacity: 0.8;
+                        }
+                    </style>
+                </t>
+                <div class="container py-5">
+                    <input type="hidden" id="default_required_deposit" t-att-value="request.env['default.prices'].sudo().search([], limit=1).default_required_deposit"/>
+                    <div class="row">
+                        <!-- Room Details Section -->
+                        <div class="col-md-5">
+                            <div class="card mb-4">
+                                <t t-if="room.room_image">
+                                    <img id="main-image" t-att-src="'data:image/png;base64,' + str(room.room_image.decode('utf-8') if room.room_image else '')" class="card-img-top" alt="Room Image" style="height: 200px; object-fit: cover;"/>
+                                </t>
+                                <t t-else="">
+                                    <img src="/hotel/static/src/img/no_image.png" class="card-img-top" alt="Room Image" style="height: 200px; object-fit: contain;"/>
+                                </t>
+                                <t t-if="room.room_images or room.room_image">
+                                    <div class="btn-group mt-1" role="group" aria-label="First group">
+                                        <t t-if="room.room_image">
+                                            <button type="button" class="btn btn-outline-info" t-att-data-image="'data:image/png;base64,' + str(room.room_image.decode('utf-8') if room.room_image else '')">
+                                                <img t-att-src="'data:image/png;base64,' + str(room.room_image.decode('utf-8') if room.room_image else '')" alt="Room" class="btn-img px-1" style="height:50px;"/>
+                                            </button>
+                                        </t>
+                                        <t t-foreach="room.room_images" t-as="room_image">
+                                            <button type="button" class="btn btn-outline-info" t-att-data-image="'data:image/png;base64,' + str(room_image.image.decode('utf-8') if room_image.image else '')">
+                                                <img t-att-src="'data:image/png;base64,' + str(room_image.image.decode('utf-8') if room_image.image else '')" alt="Room" class="btn-img px-1" style="height:50px;"/>
+                                            </button>
+                                        </t>
+                                        <t t-if="len(room.room_images) &lt; 4">
+                                            <t t-foreach="4 - len(room.room_images)" t-as="blank">
+                                                <button type="button" class="btn btn-outline-info" disabled="disabled"/>
+                                            </t>
+                                        </t>
+                                    </div>
+                                </t>
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between">
+                                        <h3 class="card-title" t-esc="room.room_type"/>
+                                        <p class="card-text">minimum: <strong><t t-esc="request.env['default.prices'].sudo().search([], limit=1).minimum_booking_hours_room"/> hours</strong></p>
+                                    </div>
+                                    <p class="card-text">Room No: <t t-esc="room.room_no"/></p>
+                                    <div class="d-flex justify-content-between">
+                                        <span><strong>Capacity:</strong> <t t-esc="room.room_capacity"/> persons</span>
+                                        <span><strong>Price:</strong> <t t-esc="room.company_id.currency_id.symbol"/><t t-esc="room.room_price"/> per hour</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between">
+                                        <div class="mt-2" t-if="room.room_facilities">
+                                            <strong>Amenities:</strong>
+                                            <ul class="list-unstyled">
+                                                <t t-foreach="room.room_facilities" t-as="amenity">
+                                                    <li><i class="fa fa-check text-success me-2"></i><t t-esc="amenity.name"/></li>
+                                                </t>
+                                            </ul>
+                                        </div>
+                                        <div class="mt-2" t-if="room.room_facilities">
+                                            <strong>Charges:</strong>
+                                            <t t-set="total_facilities_price" t-value="sum(facility.price for facility in room.room_facilities)"/>
+                                            <span><t t-esc="total_facilities_price"/></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Booking Form Section -->
+                        <div class="col-md-7">
+                            <div class="card">
+                                <div class="card-header bg-primary text-white">
+                                    <h4 class="mb-0">Book This Room</h4>
+                                </div>
+                                <div class="card-body">
+                                    <form id="roomBookingForm" action="javascript:proceedToPayment()" method="post">
+                                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                        <input type="hidden" name="company_id" t-att-value="room.company_id.id"/>
+                                        <input type="hidden" name="room_id" t-att-value="room.id"/>
+                                        <input type="hidden" name="room_price" id="room_price" t-att-value="room.room_price"/>
+                                        <input type="hidden" name="total_facilities_price" id="total_facilities_price" t-att-value="total_facilities_price"/>
+                                        
+                                        <div class="row mb-3">
+                                            <div class="col-md-6">
+                                                <label for="checkin_date" class="form-label">Check-in Date</label>
+                                                <input type="datetime-local" class="form-control" id="checkin_date" name="checkin_date" required="required" onchange="calculatePrices();" t-att-value="(datetime.datetime.now() + datetime.timedelta(hours=7)).strftime('%Y-%m-%dT%H:%M')" t-att-min="datetime.datetime.now().strftime('%Y-%m-%dT%H:%M')"/>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label for="checkout_date" class="form-label">Check-out Date</label>
+                                                <input type="datetime-local" class="form-control" id="checkout_date" name="checkout_date" required="required" onchange="calculatePrices();" t-att-value="(datetime.datetime.now() + datetime.timedelta(hours=(request.env['default.prices'].sudo().search([], limit=1).minimum_booking_hours_room or 1) + 7)).strftime('%Y-%m-%dT%H:%M')" t-att-min="datetime.datetime.now().strftime('%Y-%m-%dT%H:%M')"/>
+                                            </div>
+                                        </div>                                     
+
+                                        <div class="row mb-3">
+                                            <div class="col-md-6">
+                                                <label for="num_of_persons" class="form-label">Number of Persons</label>
+                                                <input type="number" class="form-control" id="num_of_persons" name="num_of_persons" required="required" t-att-data-max-capacity="room.room_capacity"/>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label for="deposit" class="form-label">Initial Deposit</label>
+                                                <input type="number" class="form-control" id="deposit" name="deposit" required="required" />
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="row mb-3">
+                                            <div class="col-md-6">
+                                                <label for="required_deposit" class="form-label">Required Deposit (<t t-esc="request.env['default.prices'].sudo().search([], limit=1).default_required_deposit"/>%)</label>
+                                                <input type="text" class="form-control" id="required_deposit" name="required_deposit" readonly="true"/>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label for="total_price" class="form-label">Total Price</label>
+                                                <input type="text" class="form-control" id="total_price" name="total_price" readonly="true"/>
+                                            </div>
+                                        </div>
+                                        
+                                        <div id="paymentSection" class="mt-4">
+                                            <button type="submit" id="paymentButton" class="btn btn-primary w-100">Proceed to Payment</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Error Modal -->
+                <div class="modal fade" id="ErrorModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header bg-danger text-white">
+                                <h5 class="modal-title">Validation Issue</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                    aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body text-center">
+                                <i class="fas fa-exclamation-circle text-danger fa-4x mb-3"></i>
+                                <p id="error-message">An error occurred processing the request.</p>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary"
+                                    data-bs-dismiss="modal">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Image Modal -->
+                <div class="modal fade" id="ImageModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-head">
+                                <h3 class="bg-primary text-white text-center">
+                                    Room Image
+                                </h3>
+                            </div>
+                            <div class="modal-body">
+                                <div class="container">
+                                    <div class="row justify-content-center">
+                                        <div>
+                                            <img id="modal-image" t-att-src="" alt="Room Image" class="img-fluid" style="height: 370px; width: 600px; object-fit: cover;"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary"
+                                    data-bs-dismiss="modal">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <script type="text/javascript">
+                    function proceedToPayment() {
+                        var checkinDate = new Date(document.getElementById('checkin_date').value);
+                        var checkoutDate = new Date(document.getElementById('checkout_date').value);
+                        var errorModal = new bootstrap.Modal(document.getElementById('ErrorModal'));
+                        if (new Date() >checkinDate) {
+                            document.getElementById('error-message').textContent = 'Check In Date must be greater or same as current date.';
+                            errorModal.show();
+                            return;
+                        }
+                        if (checkinDate > checkoutDate) {
+                            document.getElementById('error-message').textContent = 'Check Out Date must be greater than Check In Date.';
+                            errorModal.show();
+                            return;
+                        }
+
+                        // Get the form element
+                        const form = document.getElementById('roomBookingForm');
+                        
+                        // Create FormData object from form
+                        const formData = new FormData(form);
+                        
+                        // Convert FormData to object
+                        const formDataObj = {};
+                        formData.forEach((value, key) => {
+                            formDataObj[key] = value;
+                        });
+                        
+                        // Send POST request to payment endpoint
+                        fetch('/payment/website', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(formDataObj)
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.result.success) {
+                                // Add booking data object to the session
+                                sessionStorage.setItem('booking_data', JSON.stringify(data.result.booking_data));
+                                window.location.href = data.result.url;
+                            } else {
+                                document.getElementById('error-message').textContent = data.result.message || 'An error occurred processing the payment request';
+                                errorModal.show();
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            document.getElementById('error-message').textContent = 'An error occurred processing the request';
+                            errorModal.show();
+                            
+                        });
+                    }
+
+                    function calculatePrices() {
+                        var checkinDate = new Date(document.getElementById('checkin_date').value);
+                        var checkoutDate = new Date(document.getElementById('checkout_date').value);
+                        var roomPrice = parseFloat(document.getElementById('room_price').value);
+                        var total_facilities_price = parseFloat(document.getElementById('total_facilities_price').value);
+                        var errorModal = new bootstrap.Modal(document.getElementById('ErrorModal'));
+
+                        if (new Date() > checkinDate) {
+                            document.getElementById('error-message').textContent = 'Check In Date must be greater or same as current date.';
+                            errorModal.show();
+                            return;
+                        }
+                        
+                        // Calculate hours between dates
+                        if (checkinDate &amp;&amp; checkoutDate &amp;&amp; !isNaN(checkinDate) &amp;&amp; !isNaN(checkoutDate)) {
+                            var timeDiff = checkoutDate - checkinDate;
+                            var hours = Math.max(0, timeDiff / (1000 * 60 * 60));
+
+                            // Calculate total price and required deposit
+                            if (hours > 0) {
+                                var totalPrice = (roomPrice * hours);
+                                if (total_facilities_price > 0) {
+                                    totalPrice += total_facilities_price;
+                                }
+                                var default_required_deposit = document.getElementById('default_required_deposit').value;
+                                var requiredDeposit = totalPrice * (default_required_deposit / 100);
+                                
+                                // Update the form fields
+                                document.getElementById('total_price').value = totalPrice.toFixed(2);
+                                document.getElementById('required_deposit').value = requiredDeposit.toFixed(2);
+                            } else {
+                                document.getElementById('total_price').value = "";
+                                document.getElementById('required_deposit').value = "";
+                            }
+                        }
+                    }
+                    document.addEventListener("DOMContentLoaded", function() {
+                        // Get all the buttons
+                        const buttons = document.querySelectorAll(".btn-group button");
+
+                        // Get the main image element
+                        const mainImage = document.getElementById("main-image");
+
+                        // Hover effect: change image on hover
+                        buttons.forEach(button => {
+                            button.addEventListener("mouseenter", function() {
+                                const newImage = this.getAttribute("data-image");
+                                mainImage.setAttribute("src", newImage);
+                            });
+                        });
+                        buttons.forEach(button => {
+                            button.addEventListener("click", function() {
+                                const newImage = this.getAttribute("data-image");
+                                const modalImage = document.getElementById("modal-image");
+                                var imageModal = new bootstrap.Modal(document.getElementById('ImageModal'));
+                                modalImage.setAttribute("src", newImage);
+                                imageModal.show();
+                            });
+                        });
+                        calculatePrices();
+                    });
+                </script>
+            </t>
+        </t>
+    </template>
+
+</odoo>

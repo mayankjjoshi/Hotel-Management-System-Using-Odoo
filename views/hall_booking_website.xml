@@ -1,0 +1,438 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Hotel Hall Booking Template -->
+    <template id="hotel_hall_booking" name="Hotel Hall Booking">
+        <t t-call="website.layout">
+            <div class="container py-4">
+                <form t-attf-action="#" method="GET" id="hall_filter_form" class="bg-light p-4 rounded shadow-sm">
+                    <div class="row g-3 align-items-center">
+                        <div class="col-md-4 col-12">
+                            <div class="form-group mb-0">
+                                <label for="ongoing_date" class="form-label fw-bold">Ongoing Date</label>
+                                <input type="datetime-local" 
+                                    id="ongoing_date" 
+                                    name="ongoing_date" 
+                                    class="form-control datepicker" 
+                                    t-att-value="dates[0]" 
+                                    t-att-min="datetime.datetime.now().strftime('%Y-%m-%dT%H:00')" 
+                                    required="required" 
+                                    aria-describedby="ongoingHelp" />
+                                <small id="ongoingHelp" class="form-text text-muted">Select event ongoing time</small>
+                                <div class="invalid-feedback" id="ongoingError"></div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 col-12">
+                            <div class="form-group mb-0">
+                                <label for="complete_date" class="form-label fw-bold">Complete Date</label>
+                                <input type="datetime-local" 
+                                    id="complete_date" 
+                                    name="complete_date" 
+                                    class="form-control datepicker" 
+                                    t-att-value="dates[1]" 
+                                    t-att-min="dates[0]" 
+                                    required="required" 
+                                    aria-describedby="completeHelp" />
+                                <small id="completeHelp" class="form-text text-muted">Select event complete time</small>
+                                <div class="invalid-feedback" id="completeError"></div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4 col-12">
+                            <t t-if="dates[0]">
+                                <div class="d-flex justify-content-between">
+                                    <button type="submit" class="btn btn-primary w-40 py-2 mb-4" aria-label="Search available halls">
+                                        <i class="fa fa-search me-2"></i> Search Halls
+                                    </button>
+                                    <a t-att-href="'/hotel/%s/hall_booking' % company.id" class="btn btn-primary w-40 py-2 mb-4 text-white text-decoration-none">
+                                        <i class="fa fa-trash me-2"></i> Clear Search
+                                    </a>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <button type="submit" class="btn btn-primary w-100 py-2" aria-label="Search available halls">
+                                    <i class="fa fa-search me-2"></i> Search Halls
+                                </button>
+                            </t>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    const form = document.getElementById('hall_filter_form');
+                    const ongoing = document.getElementById('ongoing_date');
+                    const complete = document.getElementById('complete_date');
+
+                    form.addEventListener('submit', function(e) {
+                        e.preventDefault();
+                        
+                        if (new Date(ongoing.value) &lt; new Date(new Date().getTime() - 2 * 60 * 1000)) {
+                            ongoing.classList.add('is-invalid');
+                            document.getElementById('ongoingError').textContent = 
+                                'Ongoing Date must be from future';
+                            return;
+                        }
+                        if (new Date(complete.value) &lt;= new Date(ongoing.value)) {
+                            complete.classList.add('is-invalid');
+                            document.getElementById('completeError').textContent = 
+                                'Complete date must be after Ongoing date';
+                            return;
+                        }
+                        form.submit();
+                    });
+
+                    ongoing.addEventListener('change', () => {
+                        complete.min = ongoing.value;
+                        if (new Date(complete.value) &lt; new Date(ongoing.value)) {
+                            complete.value = ongoing.value;
+                        }
+                    });
+                });
+            </script>
+            <t t-if="not available">
+                <div class="alert alert-warning d-flex justify-content-center mt-3" role="alert">
+                    <p class="col-md-6"><span t-esc="msg"/> <a href="/" class="btn btn-primary col-md-3 ms-2">Go to Hotels</a></p>
+                </div>
+            </t>
+            <t t-else="">
+                <t t-set="head">
+                    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-kenU1KFdBIe4zVF0s0G1M5b4hcpxyD9F7jL+jjXkk+Q2h455rYXK/7HAuoJl+0I4" crossorigin="anonymous"></script>
+                </t>
+                <div class="container py-5">
+                    <t t-if="available_halls">
+                        <div class="text-center mb-5">
+                            <h3 class="mb-3">Halls at <t t-esc="company.name"/></h3>
+                            <p class="lead">Choose from our selection of nice halls</p>
+                        </div>
+                        <div class="row row-cols-1 row-cols-md-3 g-4 mb-5">
+                            <t t-foreach="available_halls" t-as="hall">
+                                <div class="col">
+                                    <div class="card h-100 shadow">
+                                        <t t-if="hall.hall_image">
+                                            <img t-att-src="'data:image/png;base64,' + str(hall.hall_image.decode('utf-8') if hall.hall_image else '')" class="card-img-top img-fluid" alt="Hall" style="height: 200px; object-fit: cover;"/>
+                                        </t>
+                                        <t t-else="">
+                                            <img src="/hotel/static/src/img/hall_website.jpeg" class="card-img-top" alt="Hall" style="height: 200px; object-fit: cover;"/>
+                                        </t>
+                                        <div class="card-body">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <h5 class="card-title">Hall <t t-esc="hall.hall_no"/> - <t t-esc="hall.hall_capacity"/> Capacity</h5>
+                                                <span class="badge bg-success">
+                                                    <t t-esc="hall.hall_rating"/>
+                                                    <i class="fa fa-star me-1"></i>
+                                                </span>
+                                            </div>
+                                            <p class="card-text">
+                                                <strong>Price:</strong> <t t-esc="hall.company_id.currency_id.symbol"/><t t-esc="hall.hall_price"/> per hour<br/>
+                                                <strong>Capacity:</strong> <t t-esc="hall.hall_capacity"/> persons<br/>
+                                            </p>
+                                            <a t-att-href="'/hotel/%s/hall_booking_form' % hall.id" class="btn btn-primary mt-2">Book This Hall</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <h1 class="mb-4">No Available Halls at <t t-esc="company.name"/></h1>
+                    </t>
+
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <!-- Template for Hall Booking Form -->
+    <template id="hotel_hall_booking_website_form" name="Hotel Hall Booking Form">
+        <t t-call="website.layout">
+            <t t-if="not available">
+                <div class="alert alert-warning d-flex justify-content-center mt-3" role="alert">
+                    <p class="col-md-6"><span t-esc="msg"/> <a href="/" class="btn btn-primary col-md-3 ms-2">Go to Hotels</a></p>
+                </div>
+            </t>
+            <t t-else="">
+                <t t-set="head">
+                    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-kenU1KFdBIe4zVF0s0G1M5b4hcpxyD9F7jL+jjXkk+Q2h455rYXK/7HAuoJl+0I4" crossorigin="anonymous"></script>
+                    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+                    <style>
+                        .btn-group button {
+                            position: relative;
+                            padding: 0;
+                            border: none;
+                            width: 70px;
+                            height: 70px;
+                            display: flex;
+                            justify-content: center;
+                            align-items: center;
+                            overflow: hidden;
+                        }
+
+                        .btn-img {
+                            height: 100%;
+                            width: 100%;
+                            object-fit: cover;
+                        }
+                        
+                        .btn-group button:hover .btn-img {
+                            opacity: 0.8;
+                        }
+                    </style>
+                </t>
+                <input type="hidden" id="default_required_deposit" t-att-value="request.env['default.prices'].sudo().search([], limit=1).default_required_deposit"/>
+                <div class="container py-5">
+                    <div class="row">
+                        <!-- Hall Details Section -->
+                        <div class="col-md-5">
+                            <div class="card mb-4">
+                                <t t-if="hall.hall_image">
+                                    <img id="main-image" t-att-src="'data:image/png;base64,' + str(hall.hall_image.decode('utf-8') if hall.hall_image else '')" class="card-img-top" alt="Hall Image" style="height: 200px; object-fit: cover;"/>
+                                </t>
+                                <t t-else="">
+                                    <img src="/hotel/static/src/img/no_image.png" class="card-img-top" alt="Hall Image" style="height: 200px; object-fit: cover;"/>
+                                </t>
+                                <t t-if="hall.hall_images or hall.hall_image">
+                                    <div class="btn-group mt-1" role="group" aria-label="First group">
+                                        <t t-if="hall.hall_image">
+                                            <button type="button" class="btn btn-outline-info" t-att-data-image="'data:image/png;base64,' + str(hall.hall_image.decode('utf-8') if hall.hall_image else '')">
+                                                <img t-att-src="'data:image/png;base64,' + str(hall.hall_image.decode('utf-8') if hall.hall_image else '')" alt="hall" class="btn-img px-1" style="height:50px;"/>
+                                            </button>
+                                        </t>
+                                        <t t-foreach="hall.hall_images" t-as="hall_image">
+                                            <button type="button" class="btn btn-outline-info" t-att-data-image="'data:image/png;base64,' + str(hall_image.image.decode('utf-8') if hall_image.image else '')">
+                                                <img t-att-src="'data:image/png;base64,' + str(hall_image.image.decode('utf-8') if hall_image.image else '')" alt="hall" class="btn-img px-1" style="height:50px;"/>
+                                            </button>
+                                        </t>
+                                        <t t-if="len(hall.hall_images) &lt; 4">
+                                            <t t-foreach="4 - len(hall.hall_images)" t-as="blank">
+                                                <button type="button" class="btn btn-outline-info" disabled="disabled"/>
+                                            </t>
+                                        </t>
+                                    </div>
+                                </t>
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between">
+                                        <h4 class="card-title" t-esc="hall.display_name or 'Hall'"/>
+                                        <p class="card-text">minimums: <strong><t t-esc="request.env['default.prices'].sudo().search([], limit=1).minimum_booking_hours_hall"/> hours</strong></p>
+                                    </div>
+                                    <p class="card-text">Hall No: <t t-esc="hall.hall_no"/></p>
+                                    <div class="d-flex justify-content-between">
+                                        <span><strong>Capacity:</strong> <t t-esc="hall.hall_capacity"/> persons</span>
+                                        <span><strong>Price:</strong> <t t-esc="hall.company_id.currency_id.symbol"/><t t-esc="hall.hall_price"/> per hour</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Booking Form Section -->
+                        <div class="col-md-7">
+                            <div class="card">
+                                <div class="card-header bg-primary text-white">
+                                    <h4 class="mb-0">Book This Hall</h4>
+                                </div>
+                                <div class="card-body">
+                                    <form id="hallBookingForm" action="javascript:proceedToHallPayment()" method="post">
+                                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                        <input type="hidden" name="company_id" t-att-value="hall.company_id.id"/>
+                                        <input type="hidden" name="hall_id" t-att-value="hall.id"/>
+                                        <input type="hidden" name="hall_price" id="hall_price" t-att-value="hall.hall_price"/>
+                                        
+                                        <div class="row mb-3">
+                                            <div class="col-md-6">
+                                                <label for="ongoing_date" class="form-label">Ongoing Date and Time</label>
+                                                <input type="datetime-local" class="form-control" id="ongoing_date" name="ongoing_date" required="required" onchange="calculateHallPrices();" t-att-value="(datetime.datetime.now() + datetime.timedelta(hours=7)).strftime('%Y-%m-%dT%H:00')" t-att-min="datetime.datetime.now().strftime('%Y-%m-%dT%H:%M')"/>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label for="complete_date" class="form-label">Complete Date and Time</label>
+                                                <input type="datetime-local" class="form-control" id="complete_date" name="complete_date" required="required" onchange="calculateHallPrices();" t-att-value="(datetime.datetime.now() + datetime.timedelta(hours=(request.env['default.prices'].sudo().search([], limit=1).minimum_booking_hours_hall or 1) + 7)).strftime('%Y-%m-%dT%H:00')" t-att-min="datetime.datetime.now().strftime('%Y-%m-%dT%H:%M')"/>
+                                            </div>
+                                        </div>
+
+                                        <div class="row mb-3">
+                                            <div class="col-md-6">
+                                                <label for="num_of_persons" class="form-label">Number of Persons</label>
+                                                <input type="number" class="form-control" id="num_of_persons" name="num_of_persons" required="required" t-att-data-max-capacity="hall.hall_capacity"/>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label for="deposit" class="form-label">Initial Deposit</label>
+                                                <input type="number" class="form-control" id="deposit" name="deposit" required="required" />
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="row mb-3">
+                                            <div class="col-md-6">
+                                                <label for="required_deposit" class="form-label">Required Deposit <t t-esc="request.env['default.prices'].sudo().search([], limit=1).default_required_deposit"/>%</label>
+                                                <input type="text" class="form-control" id="required_deposit" name="required_deposit" readonly="true"/>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label for="total_price" class="form-label">Total Price</label>
+                                                <input type="text" class="form-control" id="total_price" name="total_price" readonly="true"/>
+                                            </div>
+                                        </div>
+                                        
+                                        <div id="paymentSection" class="mt-4">
+                                            <button type="submit" id="paymentButton" class="btn btn-primary w-100">Proceed to Payment</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Error Modal -->
+                <div class="modal fade" id="ErrorModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header bg-danger text-white">
+                                <h5 class="modal-title">Validation Issue</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                    aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body text-center">
+                                <i class="fas fa-exclamation-circle text-danger fa-4x mb-3"></i>
+                                <p id="error-message">An error occurred processing the request.</p>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary"
+                                    data-bs-dismiss="modal">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Image Modal -->
+                <div class="modal fade" id="ImageModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-head">
+                                <h3 class="bg-primary text-white text-center">
+                                    Hall Image
+                                </h3>
+                            </div>
+                            <div class="modal-body">
+                                <img id="modal-image" t-att-src="" alt="Hall Image" class="img-fluid" style="height: 370px; width: 600px; object-fit: cover;"/>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary"
+                                    data-bs-dismiss="modal">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <script type="text/javascript">
+                    function proceedToHallPayment() {
+                        var ongoingDate = new Date(document.getElementById('ongoing_date').value);
+                        var completeDate = new Date(document.getElementById('complete_date').value);
+                        var errorModal = new bootstrap.Modal(document.getElementById('ErrorModal'));
+                        if (new Date() > ongoingDate) {
+                            document.getElementById('error-message').textContent = 'Ongoing Date must be greater or same as current date';
+                            errorModal.show();
+                            return;
+                        }
+                        if (ongoingDate > completeDate) {
+                            document.getElementById('error-message').textContent = 'Complete Date must be greater than Ongoing Date';
+                            errorModal.show();
+                            return;
+                        }
+
+                        // Get the form element
+                        const form = document.getElementById('hallBookingForm');
+                        
+                        // Create FormData object from form
+                        const formData = new FormData(form);
+                        
+                        // Convert FormData to object
+                        const formDataObj = {};
+                        formData.forEach((value, key) => {
+                            formDataObj[key] = value;
+                        });
+                        
+                        // Send POST request to payment endpoint
+                        fetch('/payment/hall/website', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify(formDataObj)
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.result.success) {
+                                // Add booking data object to the session
+                                sessionStorage.setItem('booking_data', JSON.stringify(data.result.booking_data));
+                                window.location.href = data.result.url;
+                            } else {
+                                document.getElementById('error-message').textContent = data.result.message || 'An error occurred processing the payment request';
+                                errorModal.show();
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            document.getElementById('error-message').textContent = 'An error occurred while processing your request';
+                            errorModal.show();
+                        });
+                    }
+
+                    function calculateHallPrices() {
+                        var ongoingDate = new Date(document.getElementById('ongoing_date').value);
+                        var completeDate = new Date(document.getElementById('complete_date').value);
+                        var hallPrice = parseFloat(document.getElementById('hall_price').value);
+                        var errorModal = new bootstrap.Modal(document.getElementById('ErrorModal'));
+
+                        if (new Date() > ongoingDate) {
+                            document.getElementById('error-message').textContent = 'Ongoing Date must be greater or same as current date';
+                            errorModal.show();
+                            return;
+                        }
+                        
+                        // Calculate hours between dates
+                        if (ongoingDate &amp;&amp; completeDate &amp;&amp; !isNaN(ongoingDate) &amp;&amp; !isNaN(completeDate)) {
+                            var timeDiff = completeDate - ongoingDate;
+                            var hours = Math.max(0, timeDiff / (1000 * 60 * 60));
+
+                            // Calculate total price and required deposit
+                            if (hours > 0) {
+                                var totalPrice = (hallPrice * hours);  
+                                var default_required_deposit = document.getElementById('default_required_deposit').value;
+                                var requiredDeposit = totalPrice * (default_required_deposit / 100);
+                                
+                                // Update the form fields
+                                document.getElementById('total_price').value = totalPrice.toFixed(2);
+                                document.getElementById('required_deposit').value = requiredDeposit.toFixed(2);
+                            } else {
+                                document.getElementById('total_price').value = "";
+                                document.getElementById('required_deposit').value = "";
+                            }
+                        }
+                    }
+                    document.addEventListener("DOMContentLoaded", function() {
+                        // Get all the buttons
+                        const buttons = document.querySelectorAll(".btn-group button");
+
+                        // Get the main image element
+                        const mainImage = document.getElementById("main-image");
+
+                        // Hover effect: change image on hover
+                        buttons.forEach(button => {
+                            button.addEventListener("mouseenter", function() {
+                                const newImage = this.getAttribute("data-image");
+                                mainImage.setAttribute("src", newImage);
+                            });
+                        });
+                        buttons.forEach(button => {
+                            button.addEventListener("click", function() {
+                                const newImage = this.getAttribute("data-image");
+                                const modalImage = document.getElementById("modal-image");
+                                var imageModal = new bootstrap.Modal(document.getElementById('ImageModal'));
+                                modalImage.setAttribute("src", newImage);
+                                imageModal.show();
+                            });
+                        });
+                        calculateHallPrices();
+                    });
+                </script>
+            </t>
+        </t>
+    </template>
+
+</odoo>

@@ -1,0 +1,502 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="review_form_template" name="Review Form">
+        <t t-call="website.layout">
+            <style>
+                .review-container {
+                    max-width: 800px;
+                    margin: 0 auto;
+                    padding: 2rem;
+                    background-color: #ffffff;
+                    border-radius: 10px;
+                    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+                }
+                
+                .booking-details {
+                    background-color: #f8f9fa;
+                    border-radius: 8px;
+                    padding: 1.5rem;
+                    margin-bottom: 2rem;
+                }
+                
+                .review-section {
+                    margin-top: 2rem;
+                }
+                
+                .star-rating {
+                    display: flex;
+                    justify-content: center;
+                    gap: 8px;
+                    font-size: 2.5rem;
+                    cursor: pointer;
+                    margin: 1rem 0;
+                }
+                
+                .star {
+                    color: #ccc;
+                    transition: color 0.3s;
+                }
+                
+                .star:hover,
+                .star.selected {
+                    color: #f39c12;
+                }
+                
+                .star-rating input {
+                    display: none;
+                }
+                
+                .form-group {
+                    margin-bottom: 1.5rem;
+                }
+                
+                .btn-submit {
+                    padding: 0.75rem 1.5rem;
+                    font-size: 1.1rem;
+                    border-radius: 30px;
+                    cursor: pointer;
+                    background-color: #4CAF50;
+                    color: white;
+                    border: none;
+                    transition: all 0.3s;
+                    font-weight: 600;
+                    letter-spacing: 0.5px;
+                }
+                
+                .btn-submit:hover {
+                    background-color: #388E3C;
+                    transform: translateY(-2px);
+                    box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1);
+                }
+                
+                .review-title {
+                    color: #2c3e50;
+                    margin-bottom: 1.5rem;
+                    text-align: center;
+                    font-weight: 700;
+                }
+                
+                .review-subtitle {
+                    color: #7f8c8d;
+                    text-align: center;
+                    margin-bottom: 2rem;
+                }
+                
+                .section-title {
+                    color: #2c3e50;
+                    margin-bottom: 1rem;
+                    font-weight: 600;
+                }
+                
+                textarea.form-control {
+                    min-height: 120px;
+                    border-radius: 8px;
+                    border: 1px solid #ddd;
+                    padding: 1rem;
+                }
+                
+                .rating-label {
+                    font-weight: 600;
+                    color: #34495e;
+                    margin-bottom: 0.5rem;
+                }
+                
+                .required-indicator {
+                    color: #e74c3c;
+                }
+            </style>
+
+            <div class="container py-5">
+                <div class="review-container">
+                    <h1 class="review-title">Share Your Experience</h1>
+                    <p class="review-subtitle">Your honest feedback helps us improve our services</p>
+                    
+                    <!-- Booking Details Section -->
+                    <div class="booking-details">
+                        <h3 class="section-title">Booking Information</h3>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Booking ID:</strong> <t t-esc="booking.booking_id"/></p>
+                                <p><strong>Check-in Date:</strong> <t t-esc="booking.check_in_date.strftime('%d %b, %Y')"/></p>
+                                <p><strong>Check-out Date:</strong> <t t-esc="booking.check_out_date.strftime('%d %b, %Y')"/></p>
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>Room:</strong> <t t-esc="booking.room_id.display_name"/></p>
+                                <p><strong>Room Type:</strong> <t t-esc="booking.room_id.room_type"/></p>
+                                <p><strong>Stay Duration:</strong> <t t-esc="booking.hours"/> hours</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <form action="/hotel/review/submit/room" method="post" class="review-section">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="hidden" name="booking_id" t-att-value="booking.id"/>
+
+                        <!-- Hotel Rating -->
+                        <div class="form-group mb-4">
+                            <label for="hotel_rating" class="d-block rating-label">Overall Hotel Experience <span class="required-indicator">*</span></label>
+                            <div class="star-rating" id="hotel_rating">
+                                <span class="star" data-value="1">★</span>
+                                <span class="star" data-value="2">★</span>
+                                <span class="star" data-value="3">★</span>
+                                <span class="star" data-value="4">★</span>
+                                <span class="star" data-value="5">★</span>
+                            </div>
+                            <input type="hidden" name="hotel_rating" id="hotel_rating_value" required="required"/>
+                            <div class="text-center text-muted small">Click on a star to rate</div>
+                        </div>
+
+                        <!-- Room Rating -->
+                        <div class="form-group mb-4">
+                            <label for="room_rating" class="d-block rating-label">Room Quality &amp; Comfort <span class="required-indicator">*</span></label>
+                            <div class="star-rating" id="room_rating">
+                                <span class="star" data-value="1">★</span>
+                                <span class="star" data-value="2">★</span>
+                                <span class="star" data-value="3">★</span>
+                                <span class="star" data-value="4">★</span>
+                                <span class="star" data-value="5">★</span>
+                            </div>
+                            <input type="hidden" name="room_rating" id="room_rating_value" required="required"/>
+                            <div class="text-center text-muted small">Click on a star to rate</div>
+                        </div>
+
+                        <!-- Review Text -->
+                        <div class="form-group mb-4">
+                            <label for="review_text" class="rating-label">Additional Comments</label>
+                            <textarea name="review_text" id="review_text" rows="4" class="form-control" placeholder="Tell us more about your stay experience, what you liked and what we could improve..."></textarea>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="text-center mt-4">
+                            <button type="submit" class="btn btn-submit px-5">Submit Your Review</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    const hotelStars = document.querySelectorAll('#hotel_rating .star');
+                    const roomStars = document.querySelectorAll('#room_rating .star');
+                    const hotelInput = document.getElementById('hotel_rating_value');
+                    const roomInput = document.getElementById('room_rating_value');
+                    
+                    function handleStarRating(stars, input) {
+                        stars.forEach(function(star) {
+                            star.addEventListener('click', function() {
+                                const value = parseInt(this.getAttribute('data-value'));
+                                input.value = value;
+                                
+                                // Reset all stars
+                                stars.forEach(function(s) { 
+                                    s.classList.remove('selected');
+                                });
+                                
+                                // Set selected stars
+                                stars.forEach(function(s) {
+                                    if (value >= parseInt(s.getAttribute('data-value')) ) {
+                                        s.classList.add('selected');
+                                    }
+                                });
+                            });
+                            
+                            star.addEventListener('mouseover', function() {
+                                const value = parseInt(this.getAttribute('data-value'));
+                                
+                                stars.forEach(function(s) {
+                                    if (value >= parseInt(s.getAttribute('data-value'))) {
+                                        s.classList.add('hover');
+                                    } else {
+                                        s.classList.remove('hover');
+                                    }
+                                });
+                            });
+                            
+                            star.addEventListener('mouseout', function() {
+                                stars.forEach(function(s) { 
+                                    s.classList.remove('hover');
+                                });
+                            });
+                        });
+                    }
+                    
+                    handleStarRating(hotelStars, hotelInput);
+                    handleStarRating(roomStars, roomInput);
+                    
+                    // Form validation
+                    document.querySelector('form').addEventListener('submit', function(e) {
+                        if (!hotelInput.value || !roomInput.value) {
+                            e.preventDefault();
+                            alert('Please rate both the hotel and room experience before submitting.');
+                        }
+                    });
+                });
+            </script>
+        </t>
+    </template>
+    <template id="review_form_template_hall" name="Review Form">
+        <t t-call="website.layout">
+            <style>
+                .review-container {
+                    max-width: 800px;
+                    margin: 0 auto;
+                    padding: 2rem;
+                    background-color: #ffffff;
+                    border-radius: 10px;
+                    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+                }
+                
+                .booking-details {
+                    background-color: #f8f9fa;
+                    border-radius: 8px;
+                    padding: 1.5rem;
+                    margin-bottom: 2rem;
+                }
+                
+                .review-section {
+                    margin-top: 2rem;
+                }
+                
+                .star-rating {
+                    display: flex;
+                    justify-content: center;
+                    gap: 8px;
+                    font-size: 2.5rem;
+                    cursor: pointer;
+                    margin: 1rem 0;
+                }
+                
+                .star {
+                    color: #ccc;
+                    transition: color 0.3s;
+                }
+                
+                .star:hover,
+                .star.selected {
+                    color: #f39c12;
+                }
+                
+                .star-rating input {
+                    display: none;
+                }
+                
+                .form-group {
+                    margin-bottom: 1.5rem;
+                }
+                
+                .btn-submit {
+                    padding: 0.75rem 1.5rem;
+                    font-size: 1.1rem;
+                    border-radius: 30px;
+                    cursor: pointer;
+                    background-color: #4CAF50;
+                    color: white;
+                    border: none;
+                    transition: all 0.3s;
+                    font-weight: 600;
+                    letter-spacing: 0.5px;
+                }
+                
+                .btn-submit:hover {
+                    background-color: #388E3C;
+                    transform: translateY(-2px);
+                    box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1);
+                }
+                
+                .review-title {
+                    color: #2c3e50;
+                    margin-bottom: 1.5rem;
+                    text-align: center;
+                    font-weight: 700;
+                }
+                
+                .review-subtitle {
+                    color: #7f8c8d;
+                    text-align: center;
+                    margin-bottom: 2rem;
+                }
+                
+                .section-title {
+                    color: #2c3e50;
+                    margin-bottom: 1rem;
+                    font-weight: 600;
+                }
+                
+                textarea.form-control {
+                    min-height: 120px;
+                    border-radius: 8px;
+                    border: 1px solid #ddd;
+                    padding: 1rem;
+                }
+                
+                .rating-label {
+                    font-weight: 600;
+                    color: #34495e;
+                    margin-bottom: 0.5rem;
+                }
+                
+                .required-indicator {
+                    color: #e74c3c;
+                }
+            </style>
+
+            <div class="container py-5">
+                <div class="review-container">
+                    <h1 class="review-title">Share Your Experience</h1>
+                    <p class="review-subtitle">Your honest feedback helps us improve our services</p>
+                    
+                    <!-- Booking Details Section -->
+                    <div class="booking-details">
+                        <h3 class="section-title">Booking Information</h3>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Booking Reference:</strong> <t t-esc="booking.booking_id"/></p>
+                                <p><strong>Event Started:</strong> <t t-esc="booking.ongoing_date.strftime('%d %b, %Y')"/></p>
+                                <p><strong>Event Ended:</strong> <t t-esc="booking.complete_date.strftime('%d %b, %Y')"/></p>
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>Hall:</strong> <t t-esc="booking.hall_id.display_name"/></p>
+                                <p><strong>Stay Duration:</strong> <t t-esc="booking.hours"/> hours</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <form action="/hotel/review/submit/hall" method="post" class="review-section">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="hidden" name="booking_id" t-att-value="booking.id"/>
+
+                        <!-- Hotel Rating -->
+                        <div class="form-group mb-4">
+                            <label for="hotel_rating" class="d-block rating-label">Overall Hotel Experience <span class="required-indicator">*</span></label>
+                            <div class="star-rating" id="hotel_rating">
+                                <span class="star" data-value="1">★</span>
+                                <span class="star" data-value="2">★</span>
+                                <span class="star" data-value="3">★</span>
+                                <span class="star" data-value="4">★</span>
+                                <span class="star" data-value="5">★</span>
+                            </div>
+                            <input type="hidden" name="hotel_rating" id="hotel_rating_value" required="required"/>
+                            <div class="text-center text-muted small">Click on a star to rate</div>
+                        </div>
+
+                        <!-- Hall Rating -->
+                        <div class="form-group mb-4">
+                            <label for="hall_rating" class="d-block rating-label">Hall Quality &amp; Comfort <span class="required-indicator">*</span></label>
+                            <div class="star-rating" id="hall_rating">
+                                <span class="star" data-value="1">★</span>
+                                <span class="star" data-value="2">★</span>
+                                <span class="star" data-value="3">★</span>
+                                <span class="star" data-value="4">★</span>
+                                <span class="star" data-value="5">★</span>
+                            </div>
+                            <input type="hidden" name="hall_rating" id="hall_rating_value" required="required"/>
+                            <div class="text-center text-muted small">Click on a star to rate</div>
+                        </div>
+
+                        <!-- Review Text -->
+                        <div class="form-group mb-4">
+                            <label for="review_text" class="rating-label">Additional Comments</label>
+                            <textarea name="review_text" id="review_text" rows="4" class="form-control" placeholder="Tell us more about your stay experience, what you liked and what we could improve..."></textarea>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="text-center mt-4">
+                            <button type="submit" class="btn btn-submit px-5">Submit Your Review</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    const hotelStars = document.querySelectorAll('#hotel_rating .star');
+                    const hallStars = document.querySelectorAll('#hall_rating .star');
+                    const hotelInput = document.getElementById('hotel_rating_value');
+                    const hallInput = document.getElementById('hall_rating_value');
+                    
+                    function handleStarRating(stars, input) {
+                        stars.forEach(function(star) {
+                            star.addEventListener('click', function() {
+                                const value = parseInt(this.getAttribute('data-value'));
+                                input.value = value;
+                                
+                                // Reset all stars
+                                stars.forEach(function(s) { 
+                                    s.classList.remove('selected');
+                                });
+                                
+                                // Set selected stars
+                                stars.forEach(function(s) {
+                                    if (value >= parseInt(s.getAttribute('data-value')) ) {
+                                        s.classList.add('selected');
+                                    }
+                                });
+                            });
+                            
+                            star.addEventListener('mouseover', function() {
+                                const value = parseInt(this.getAttribute('data-value'));
+                                
+                                stars.forEach(function(s) {
+                                    if (value >= parseInt(s.getAttribute('data-value'))) {
+                                        s.classList.add('hover');
+                                    } else {
+                                        s.classList.remove('hover');
+                                    }
+                                });
+                            });
+                            
+                            star.addEventListener('mouseout', function() {
+                                stars.forEach(function(s) { 
+                                    s.classList.remove('hover');
+                                });
+                            });
+                        });
+                    }
+                    
+                    handleStarRating(hotelStars, hotelInput);
+                    handleStarRating(hallStars, hallInput);
+                    
+                    // Form validation
+                    document.querySelector('form').addEventListener('submit', function(e) {
+                        if (!hotelInput.value || !hallInput.value) {
+                            e.preventDefault();
+                            alert('Please rate both the hotel and hall experience before submitting.');
+                        }
+                    });
+                });
+            </script>
+        </t>
+    </template>
+    
+    
+    <template id="thank_you_template" name="Thank You Page">
+        <t t-call="website.layout">
+            <div class="container py-5">
+                <div class="text-center" style="max-width: 700px; margin: 0 auto; padding: 3rem; background-color: #ffffff; border-radius: 10px; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);">
+                    <i class="fa fa-check-circle" style="font-size: 80px; color: #2ecc71; margin-bottom: 2rem;"></i>
+                    <h1 style="color: #2c3e50; margin-bottom: 1.5rem;">Thank You for Your Review!</h1>
+                    <p style="color: #7f8c8d; font-size: 1.2rem; margin-bottom: 2rem;">Your feedback is extremely valuable to us and helps us improve our services for future guests.</p>
+                    <div class="mt-4">
+                        <a href="/my/home" class="btn btn-primary">Return to My Account</a>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="error_template" name="Error Page">
+        <t t-call="website.layout">
+            <div class="container py-5">
+                <div class="text-center" style="max-width: 700px; margin: 0 auto; padding: 3rem; background-color: #ffffff; border-radius: 10px; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);">
+                    <i class="fa fa-exclamation-triangle" style="font-size: 80px; color: #e74c3c; margin-bottom: 2rem;"></i>
+                    <h1 style="color: #2c3e50; margin-bottom: 1.5rem;">Oops! Something Went Wrong</h1>
+                    <p style="color: #7f8c8d; font-size: 1.2rem; margin-bottom: 1rem;" t-if="error_message"><t t-esc="error_message"/></p>
+                    <p style="color: #7f8c8d; font-size: 1.2rem; margin-bottom: 2rem;" t-if="not error_message">There was an issue submitting your review. Please try again later.</p>
+                    <div class="mt-4">
+                        <a href="/my/home" class="btn btn-primary">Return to My Account</a>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

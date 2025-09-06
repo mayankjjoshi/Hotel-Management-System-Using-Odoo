@@ -1,0 +1,155 @@
+<odoo>
+    <template id="razorpay_payment_template" name="Razorpay Payment">
+        <t t-call="website.layout">
+            <t t-set="head">
+                <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-kenU1KFdBIe4zVF0s0G1M5b4hcpxyD9F7jL+jjXkk+Q2h455rYXK/7HAuoJl+0I4" crossorigin="anonymous"></script>
+                <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+            </t>
+            <div class="container text-center py-5">
+                <div class="card shadow-lg border-0 p-4" style="max-width: 500px; margin: auto; border-radius: 15px;">
+                    <div class="card-body">
+                        <h2 class="text-primary mb-3">Pay with Razorpay</h2>
+                        <p class="text-muted">Complete your payment securely using Razorpay.</p>
+                        <div class="payment-details my-4">
+                            <p><strong>Amount:</strong> <t t-esc='amount / 100'/> <t t-esc='currency'/></p>
+                            <p><strong>Name:</strong> <t t-esc='prefill["name"]'/></p>
+                            <p><strong>Description:</strong> <t t-esc='description'/></p>
+                        </div>
+                        <button id="rzp-button" class="btn btn-primary btn-lg w-100" style="border-radius: 10px;">
+                            <i class="fa fa-credit-card me-2"></i> Pay Now
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <!-- Modal -->
+            <div class="modal fade" id="alertModal" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header text-white">
+                            <h5 class="modal-title">Title</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body text-center">
+                            <i class="fas fa-4x mb-3"></i>
+                            <i class="fas fa-4x mb-3"></i>
+                            <p id="heading">Heading</p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary"
+                                data-bs-dismiss="modal">Go to Bookings</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="loader" style="display: none;">
+                <div id="loading-overlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.5); display: flex; justify-content: center; align-items: center; z-index: 9999;">
+                    <div class="spinner-border text-light" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Load Razorpay Checkout Script -->
+            <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+            <script type="text/javascript">
+                document.addEventListener("DOMContentLoaded", function() {
+                    const razorpayKey = "<t t-esc='key_id'/>";
+                    if (!razorpayKey){
+                        alert("There's an issue with retrieving the Razorpay payment key. Please contact the hotel administration.");
+                        window.location.href = '/';
+                    }
+                });
+                
+                document.getElementById('rzp-button').onclick = function(e) {
+                    const bookingData = JSON.parse(sessionStorage.getItem('booking_data'));
+                    sessionStorage.removeItem('booking_data');
+                    var options = {
+                        "key": "<t t-esc='key_id'/>",
+                        "amount": "<t t-esc='amount'/>",
+                        "currency": "<t t-esc='currency'/>",
+                        "name": "<t t-esc='name'/>",
+                        "description": "<t t-esc='description'/>",
+                        "order_id": "<t t-esc='order_id'/>",
+                        "handler": function (response) {
+                            document.getElementById('loader').style.display = 'flex';
+                            fetch('/payment/razorpay/confirm', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json'
+                                },
+                                body: JSON.stringify({
+                                    payment_id: response.razorpay_payment_id,
+                                    order_id: "<t t-esc='order_id'/>",
+                                    amount: "<t t-esc='amount'/>",
+                                    currency: "<t t-esc='currency'/>",
+                                    name: "<t t-esc='name'/>",
+                                    description: "<t t-esc='description'/>",
+                                    place: "<t t-esc='place'/>",
+                                    <t t-if="booking_id">
+                                        booking_id: "<t t-esc='booking_id'/>",
+                                    </t>
+                                    <t t-else="">
+                                        customer_id: "<t t-esc='customer_id'/>",
+                                        booking_data: bookingData,
+                                    </t>
+                                })
+                            })
+                            .then(response => response.json())
+                            .then(data => {
+                                document.getElementById('loader').style.display = 'none';
+                                if (data.result.success) {
+                                    if (data.result.message) {
+                                        document.querySelector('.modal-header').classList.add('bg-success');
+                                        document.querySelector('.modal-title').textContent = "Booking Successful";
+                                        document.querySelector('.fas').classList.add('fa-check-circle');
+                                        document.querySelector('.fas').classList.add('text-success');
+                                        document.getElementById('heading').textContent = data.result.message || 'Payment Successful.' 
+                                        var alertModal = new bootstrap.Modal(document.getElementById('alertModal'));
+                                        alertModal.show();
+                                        document.getElementById('alertModal').addEventListener('hidden.bs.modal', function () {
+                                            window.location.href = data.result.url;
+                                        });
+                                    }
+                                    else{
+                                        window.location.href = data.result.redirect_url;
+                                    }
+                                } else {
+                                    document.querySelector('.modal-header').classList.add('bg-danger');
+                                    document.querySelector('.modal-title').textContent = "Something Went Wrong";
+                                    document.getElementById('heading').textContent = 'Payment failed: ' + (data.result.message || 'Unknown error');
+                                    document.querySelector('.fas').classList.add('fa-exclamation-circle');
+                                    document.querySelector('.fas').classList.add('text-danger');
+                                    var alertModal = new bootstrap.Modal(document.getElementById('alertModal'));
+                                    alertModal.show();
+                                }
+                            })
+                            .catch(error => {
+                                document.getElementById('loader').style.display = 'none';
+                                document.querySelector('.modal-header').classList.add('bg-danger');
+                                document.querySelector('.modal-title').textContent = "Something Went Wrong";
+                                document.getElementById('heading').textContent = 'An error occurred during payment confirmation.'; 
+                                document.querySelector('.fas').classList.add('fa-exclamation-circle');
+                                document.querySelector('.fas').classList.add('text-danger');
+                                var alertModal = new bootstrap.Modal(document.getElementById('alertModal'));
+                                alertModal.show();
+                                console.error('Error:', error);
+                            });
+                        },
+                        "theme": {
+                            "color": "#79529f"
+                        },
+                        "prefill": {
+                            "name": "<t t-esc='prefill["name"]'/>",
+                            "email": "<t t-esc='prefill["email"]'/>",
+                            "contact": "<t t-esc='prefill["contact"]'/>"
+                        }
+                    };
+                    var rzp1 = new Razorpay(options);
+                    rzp1.open();
+                    e.preventDefault();
+                }
+            </script>
+        </t>
+    </template>
+</odoo>

@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="hotel_hall_booking_view_search" model="ir.ui.view">
+        <field name="name">hotel.hall.booking.view.search</field>
+        <field name="model">hotel.hall.booking</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="hall_id" />
+                <field name="customer_id" />
+                <field name="booking_status" />
+                <filter name="current_bookings" string="Current Bookings"
+                    domain="[('booking_status', 'in', ['confirm','ongoing'])]" />
+                <filter name="completed_bookings" string="Completed Bookings"
+                    domain="[('booking_status', '=', 'completed')]" />
+                <filter name="ongoing_bookings" string="Ongoing Bookings"
+                    domain="[('booking_status', '=', 'ongoing')]" />
+                <filter name="confirm_bookings" string="Confirm Bookings"
+                    domain="[('booking_status', '=', 'confirm')]" />
+                <filter name="cancel_bookings" string="Cancel Bookings"
+                    domain="[('booking_status', '=', 'cancel')]" />
+                <filter name="draft_bookings" string="Draft Bookings"
+                    domain="[('booking_status', '=', 'draft')]" />
+                <group expand="0" string="Group By">
+                    <filter name="group_by_hall_id" string="Hall"
+                        context="{'group_by': 'hall_id'}" />
+                    <filter name="group_by_customer_id" string="Customer"
+                        context="{'group_by': 'customer_id'}" />
+                    <filter name="group_by_booking_status" string="Booking Status"
+                        context="{'group_by': 'booking_status'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="hotel_hall_booking_form" model="ir.ui.view">
+        <field name="name">hotel.hall.booking.form.view</field>
+        <field name="model">hotel.hall.booking</field>
+        <field name="arch" type="xml">
+            <form string="Hotel Hall Booking">
+                <header>
+                    <button name="action_confirm" string="Confirm" type="object" class="btn-primary"
+                        icon="fa-check" invisible="booking_status != 'draft'" />
+                    <button name="action_early_ongoing" string="Early-Ongoing" type="object"
+                        class="btn-success" icon="fa-sign-in"
+                        invisible="booking_status != 'confirm' or ongoing_date &lt; current_datetime"
+                        confirm="By early-ongoing, extra charges of early ongoing are added." />
+                    <button name="action_ongoing" string="Ongoing" type="object" class="btn-success"
+                        icon="fa-sign-in" invisible="booking_status != 'confirm'" />
+                    <button name="action_completed" string="Completed" type="object"
+                        class="btn-success" icon="fa-sign-out"
+                        invisible="booking_status != 'ongoing'" />
+                    <button name="action_late_completed" string="Late-Completed" type="object"
+                        class="btn-success" icon="fa-sign-out"
+                        invisible="booking_status != 'ongoing' or complete_date &gt; current_datetime" />
+                    <button name="action_cancel" string="Cancel" icon="fa-times" type="object"
+                        class="btn-danger" invisible="booking_status != 'confirm'"
+                        confirm="Are you sure you want to cancel this booking?" />
+                    <field name="booking_status" widget="statusbar" />
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box" invisible="booking_status == 'draft'">
+                        <button name="button_open_invoices" type="object"
+                                class="oe_stat_button" icon="fa-bars">
+                            <div class="o_form_field o_stat_info">
+                                <span class="o_stat_text">
+                                    <span>Customer Invoice</span>
+                                </span>
+                            </div>
+                        </button>
+                        <button name="button_open_credit_note" type="object"
+                                class="oe_stat_button" icon="fa-bars" invisible="booking_status != 'cancel'">
+                            <div class="o_form_field o_stat_info">
+                                <span class="o_stat_text">
+                                    <span>Credit Note</span>
+                                </span>
+                            </div>
+                        </button>
+                        <button name="button_open_payments" type="object"
+                                class="oe_stat_button" icon="fa-bars">
+                            <div class="o_form_field o_stat_info">
+                                <span class="o_stat_text">
+                                    <span>Payments</span>
+                                </span>
+                            </div>
+                        </button>
+                        <button name="button_open_journal_entries" type="object"
+                                class="oe_stat_button" icon="fa-book">
+                            <div class="o_form_field o_stat_info">
+                                <span class="o_stat_text">
+                                    <span>Journal Entries</span>
+                                </span>
+                            </div>
+                        </button>
+                    </div>
+                    <group>
+                        <group>
+                            <h1>
+                                <field name="booking_id" invisible="not booking_id"
+                                    class="text-primary" />
+                            </h1>
+                            <field name="company_id" readonly="booking_status != 'draft'"
+                                invisible="1" />
+                            <field name="ongoing_date" readonly="booking_status != 'draft'" />
+                            <field name="complete_date" readonly="booking_status != 'draft'" />
+                            <field name="hall_id" domain="[('company_id','=',company_id)]"
+                                readonly="booking_status != 'draft'" />
+                            <field name="customer_id" string="Guest"
+                                readonly="booking_status != 'draft'" />
+                            <field name="num_of_persons" readonly="booking_status != 'draft'" />
+                            <field name="deposit" readonly="booking_status != 'draft'" />
+                            <field name="journal" readonly="booking_status != 'draft'" />
+                        </group>
+                        <group>
+                            <field name="agent" readonly="booking_status != 'draft'" />
+                            <field name="agent_id" required="agent" invisible="not agent"
+                                readonly="booking_status != 'draft'" />
+                            <field name="agent_commission" required="agent" invisible="not agent"
+                                readonly="booking_status != 'draft'" />
+                            <hr />
+                            <field name="booking_price" widget="monetary" string="Base Price"
+                                readonly="1" />
+                            <field name="hours" />
+                            <field name="required_deposit" />
+                            <field name="total_price" widget="monetary" readonly="1" />
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Extra Charges" invisible="booking_status == 'draft'">
+                            <field name="extra_charges" readonly="booking_status in ['completed', 'cancel']"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="hotel_hall_booking_list" model="ir.ui.view">
+        <field name="name">hotel.hall.booking.list.view</field>
+        <field name="model">hotel.hall.booking</field>
+        <field name="arch" type="xml">
+            <list string="Hotel Hall Booking">
+                <header>
+                    <button name="%(hotel.action_get_hall_booking_report)d"
+                        string="Hall Booking Report" type="action" class="btn-primary"
+                        icon="fa-calendar" />
+                </header>
+                <field name="booking_id" column_invisible="1" />
+                <field name="company_id" column_invisible="1" />
+                <field name="hall_id" optional="show" />
+                <field name="ongoing_date" optional="show"
+                    decoration-success="ongoing_date &lt; current_datetime" />
+                <field name="complete_date" optional="show"
+                    decoration-danger="complete_date &lt; current_datetime" />
+                <field name="booking_status" optional="show" 
+                        decoration-info="booking_status == 'ongoing'" 
+                        decoration-danger="booking_status == 'cancel'"
+                        decoration-success="booking_status == 'completed'"
+                        decoration-warning="booking_status == 'confirm'"
+                        widget='badge'/>
+                <field name="hours" optional="show" />
+                <field name="customer_id" optional="show" />
+                <field name="num_of_persons" optional="hide" />
+                <field name="deposit" optional="show" />
+                <field name="journal" optional="hide" />
+                <field name="agent" optional="show" />
+                <field name="agent_id" optional="hide" />
+                <field name="agent_commission" optional="hide" />
+                <field name="total_price" optional="show" readonly="1" />
+            </list>
+        </field>
+    </record>
+    <record id="hotel_hall_booking_kanban" model="ir.ui.view">
+        <field name="name">hotel.hall.booking.kanban.view</field>
+        <field name="model">hotel.hall.booking</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_global_click o_kanban_card"
+                            style="border-radius: 8px; padding: 15px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);">
+                            <div
+                                style="border-bottom: 2px solid #007bff; padding-bottom: 8px; margin-bottom: 10px;">
+                                <strong class="oe_kanban_title"
+                                    style="font-size: 16px; color: #007bff;"> Booking ID: <field
+                                        name="booking_id" />
+                                </strong>
+                            </div>
+                            <div>
+                                <span style="font-weight: bold; color: #333;">Hall No: </span>
+                                <field name="hall_id" />
+                            </div>
+                            <div>
+                                <span style="font-weight: bold; color: #28a745;">Check In: </span>
+                                <field name="ongoing_date" />
+                            </div>
+                            <div>
+                                <span style="font-weight: bold; color: #dc3545;">Check Out: </span>
+                                <field name="complete_date" />
+                            </div>
+                            <hr style="border-top: 1px solid #ddd; margin: 10px 0;" />
+                            <div>
+                                <span style="font-weight: bold; color: #333;">Customer: </span>
+                                <field name="customer_id" />
+                            </div>
+                            <div>
+                                <span style="font-weight: bold; color: #ff6600;">Booking Price: </span>
+                                ₹ <field name="total_price" widget="monetary" />
+                            </div>
+                            <div>
+                                <span style="font-weight: bold; color: #6c757d;">Hours: </span>
+                                <field name="hours" />
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="hotel_hall_extra_charges_view_form" model="ir.ui.view">
+        <field name="name">hotel.hall.extra.charges.view.form</field>
+        <field name="model">hotel.hall.extra.charges</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="name" />
+                        <field name="description" />
+                        <field name="price" />
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="hotel_hall_extra_charges_view_list" model="ir.ui.view">
+        <field name="name">hotel.hall.extra.charges.view.list</field>
+        <field name="model">hotel.hall.extra.charges</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name" />
+                <field name="description" />
+                <field name="price" />
+            </list>
+        </field>
+    </record>
+    <record id="hotel_hall_booking_action" model="ir.actions.act_window">
+        <field name="name">Hall Booking</field>
+        <field name="res_model">hotel.hall.booking</field>
+        <field name="context">{'search_default_current_bookings':1}</field>
+        <field name="view_mode">list,search,form,kanban</field>
+    </record>
+
+</odoo>

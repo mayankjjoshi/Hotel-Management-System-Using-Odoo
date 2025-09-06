@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="payment_report_template_hall">
+        <t t-call="web.html_container">
+        <t t-call="web.external_layout">
+            <t t-if="ids">
+                <t t-set="docs" t-value="request.env['hotel.hall.booking'].sudo().browse(ids)"/>
+            </t>
+            <t t-foreach="docs" t-as="doc">
+                <div class="page">
+                    <h2>Payment Report for Booking: <span t-esc="doc.booking_id"/></h2>
+
+                    <h3>Booking Details</h3>
+                    <table class="table table-bordered">
+                        <tr><td><strong>Customer</strong></td><td><span t-esc="doc.customer_id.name"/></td></tr>
+                        <tr><td><strong>Booking ID</strong></td><td><span t-esc="doc.booking_id"/></td></tr>
+                        <tr><td><strong>Hall</strong></td><td><span t-esc="doc.hall_id.display_name"/></td></tr>
+                        <tr><td><strong>Check-in Date</strong></td><td><span t-esc="doc.ongoing_date" t-options="{'widget': 'date'}"/></td></tr>
+                        <tr><td><strong>Check-out Date</strong></td><td><span t-esc="doc.complete_date" t-options="{'widget': 'date'}"/></td></tr>
+                        <tr><td><strong>Total Price</strong></td><td><span t-esc="doc.total_price" t-options="{'widget': 'monetary', 'display_currency': doc.company_id.currency_id}"/></td></tr>
+                    </table>
+
+                    <t t-if="doc.move_ids">
+                        <h3>Payments</h3>
+                        <table class="table table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>Invoice Number</th>
+                                    <th>Description</th>
+                                    <th>Date</th>
+                                    <th>Total Amount</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="doc.move_ids" t-as="invoice">
+                                    <t t-if="invoice.move_type == 'out_invoice'">
+                                        <tr>
+                                            <td><span t-esc="invoice.name"/></td>
+                                            <td>
+                                                <t t-foreach="invoice.invoice_line_ids" t-as="invoice_line_id">
+                                                    <span t-esc="invoice_line_id.name"/><br/>
+                                                </t>
+                                            </td>
+                                            <td>
+                                                <span t-esc="invoice.invoice_date" t-options="{'widget': 'date'}"/>
+                                            </td>
+                                                <td>
+                                                    <t t-foreach="invoice.invoice_line_ids" t-as="invoice_line_id">
+                                                        <span t-esc="invoice_line_id.price_subtotal" t-options="{'widget': 'monetary', 'display_currency': invoice.currency_id}"/><br/>
+                                                    </t>
+                                                    </td>
+                                            <td><span t-esc="invoice.payment_state"/></td>
+                                        </tr>
+                                    </t>
+                                </t>
+                            </tbody>
+                        </table>
+
+                        <h3>Summary</h3>
+                        <t t-set="total_amount" t-value="sum([invoice.amount_total for invoice in doc.move_ids])"/>
+                        <t t-set="total_paid" t-value="sum([invoice.amount_total - invoice.amount_residual for invoice in doc.move_ids])"/>
+                        <t t-set="total_due" t-value="sum([invoice.amount_residual for invoice in doc.move_ids])"/>
+                        <table class="table table-bordered">
+                            <tr><td><strong>Total Paid</strong></td><td><span t-esc="doc.amount_paid" t-options="{'widget': 'monetary', 'display_currency': doc.company_id.currency_id}"/></td></tr>
+                            <t t-if="doc.booking_status=='cancel'">
+                                <tr><td><strong>Cancellation charge</strong></td><td><span t-esc="doc.cancelation_charge" t-options="{'widget': 'monetary', 'display_currency': doc.company_id.currency_id}"/></td></tr>
+                                <tr><td><strong>Total Refunded</strong></td><td><span t-esc="doc.amount_paid - doc.cancelation_charge" t-options="{'widget': 'monetary', 'display_currency': doc.company_id.currency_id}"/></td></tr>
+                            </t>
+                            <tr><td><strong>Total Due</strong></td><td><span t-esc="total_due" t-options="{'widget': 'monetary', 'display_currency': doc.company_id.currency_id}"/></td></tr>
+                        </table>
+                    </t>
+                    <t t-else="">
+                        <p>No invoices found for this booking.</p>
+                    </t>
+                </div>
+            </t>
+        </t>
+    </t>
+    </template>
+</odoo>

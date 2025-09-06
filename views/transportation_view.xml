@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="hotel_vehical_view_form" model="ir.ui.view">
+        <field name="name">hotel.vehicals.form.view</field>
+        <field name="model">hotel.vehicals</field>
+        <field name="arch" type="xml">
+            <form string="Hotel Vehicle">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="vehicel_name" class="oe_inline text-primary" placeholder="Vehicle Name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Vehicle Details">
+                            <field name="company_id" class="oe_inline" options="{'no_open': True}" invisible="1"/>
+                            <field name="vehicel_type" class="oe_inline"/>
+                            <field name="capacity" class="oe_inline"/>
+                            <field name="vehicel_price" class="oe_inline"/>
+                            <field name="vehicel_number" class="oe_inline"/>
+                        </group>
+                        <group string="Vehicle Image">
+                            <field name="image" widget="image" options="{'size': [300, 300]}" nolabel="1"/>
+                        </group>
+                    </group>
+                    <separator string="Additional Information"/>
+                    <group>
+                        <field name="description" placeholder="Add any additional notes about the vehicle..."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="hotel_vehical_view_list" model="ir.ui.view">
+        <field name="name">hotel.vehicals.list.view</field>
+        <field name="model">hotel.vehicals</field>
+        <field name="arch" type="xml">
+            <list string="Hotel Vehical">
+                <field name="company_id" column_invisible="1"/>
+                <field name="vehicel_name"/>
+                <field name="vehicel_type"/>
+                <field name="capacity"/>
+                <field name="vehicel_price"/>
+                <field name="description"/>
+            </list>
+        </field>
+    </record>
+    <record id="hotel_vehical_view_kanban" model="ir.ui.view">
+        <field name="name">hotel.vehicals.kanban.view</field>
+        <field name="model">hotel.vehicals</field>
+        <field name="arch" type="xml">
+            <kanban >
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_global_click" style="display: flex; align-items: flex-start;">
+                            <div class="oe_kanban_image" style="flex-shrink: 0; margin-right: 10px;">
+                                <field name="image" widget="image" options="{'size': [150, 150]}"/>
+                            </div>
+                            <div class="oe_kanban_details" style="flex: 1">
+                                <strong class="oe_kanban_title">
+                                    Vehicel Name: <field name="vehicel_name"/>
+                                </strong>
+                                <div>
+                                    Vehicel Type: <field name="vehicel_type"/>
+                                </div>
+                                <hr/>
+                                <div>
+                                    Capacity: <field name="capacity"/>
+                                </div>
+                                <div>
+                                    Price: <field name="vehicel_price"/>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="hotel_transportation_view_search" model="ir.ui.view">
+        <field name="name">hotel.transportation.view.search</field>
+        <field name="model">hotel.transportation</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="pickup_location"/>
+                <field name="drop_location"/>
+                <field name="service_date"/>
+                <field name="kilometers"/>
+                <field name="total_price"/>
+                <filter string="Pending Transportation" name="pending_transportation" domain="[('status', '=', 'draft')]"/>
+            </search>
+        </field>
+    </record>
+    <record id="hotel_transportation_view_list" model="ir.ui.view">
+        <field name="name">hotel.transportation.view.list</field>
+        <field name="model">hotel.transportation</field>
+        <field name="arch" type="xml">
+            <list>
+                <header>
+                    <button name="%(hotel.action_get_transportation_report)d" string="Transportation Report" type="action" class="btn-primary" icon="fa-calendar"/>
+                    <button name="done_transportation" string="Done" type="object" class="btn btn-primary" groups="hotel.group_transportation_manager"/>
+                </header>
+                <field name="room_booking_id" groups="hotel.group_transportation_manager"/>
+                <field name="vehicle_id"/>
+                <field name="pickup_location"/>
+                <field name="drop_location"/>
+                <field name="service_date" decoration-danger="service_date &lt; current_datetime and status != 'done'" decoration-success="service_date &lt; current_datetime and status == 'done'"/>
+                <field name="estimated_drop_time"/>
+                <field name="kilometers"/>
+                <field name="total_price"/>
+            </list>
+        </field>
+    </record>
+    <record id="hotel_transportation_view_form" model="ir.ui.view">
+        <field name="name">hotel.transportation.view.form</field>
+        <field name="model">hotel.transportation</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="done_transportation" string="Done" type="object" class="btn btn-primary" groups="hotel.group_transportation_manager" invisible="status == 'done'"/>
+                    <field name="status" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <field name="room_booking_id" string="Booking Id" required="1" readonly="status == 'done'" groups="hotel.group_transportation_manager" domain="[('booking_status', 'in', ['confirm', 'checkin'])]"/>
+                        <field name="vehicle_id" readonly="status == 'done'"/>
+                        <field name="service_date" readonly="status == 'done'"/>
+                        <field name="pickup_location" readonly="status == 'done'"/>
+                        <field name="drop_location" readonly="status == 'done'"/>
+                        <field name="kilometers" readonly="status == 'done'"/>
+                        <field name="price_per_km" readonly="1"/>
+                        <field name="total_price" readonly="1"/>
+                        <field name="estimated_drop_time" readonly="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="hotel_vehical_action" model="ir.actions.act_window">
+        <field name="name">Hotel Vehical</field>
+        <field name="res_model">hotel.vehicals</field>
+        <field name="view_mode">kanban,list,form</field>
+    </record>
+    <record id="hotel_transportation_action" model="ir.actions.act_window">
+        <field name="name">Transportation Service</field>
+        <field name="res_model">hotel.transportation</field>
+        <field name="view_mode">list,search,form</field>
+        <field name="context">{'search_default_pending_transportation':1}</field>
+    </record>
+
+</odoo>

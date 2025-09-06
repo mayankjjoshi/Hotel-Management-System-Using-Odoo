@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Date Selection Interface</title>
+  <!-- Bootstrap CSS via CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Custom CSS -->
+  <style>
+    .selected {
+      background-color: #007bff;
+      color: white;
+      border-radius: 50%;
+    }
+    .in-range {
+      background-color: #e6f0fa;
+    }
+    .day {
+      cursor: pointer;
+    }
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .arrow {
+      cursor: pointer;
+      font-size: 1.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container mt-5">
+    <!-- Header Section -->
+    <div class="row">
+      <div class="col-md-3">
+        <label>Check-in</label>
+        <div id="checkInDate" class="form-control">Select date</div>
+      </div>
+      <div class="col-md-3">
+        <label>Check-out</label>
+        <div id="checkOutDate" class="form-control">Select date</div>
+      </div>
+      <div class="col-md-3">
+        <label>Guests & Rooms</label>
+        <select class="form-select">
+          <option>3 Guests, 1 Room</option>
+          <option>1 Guest, 1 Room</option>
+          <option>2 Guests, 1 Room</option>
+          <option>4 Guests, 2 Rooms</option>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex align-items-end">
+        <button class="btn btn-primary w-100" id="searchBtn">Search</button>
+      </div>
+    </div>
+    <!-- Calendars Section -->
+    <div class="row mt-4">
+      <div class="col-md-6">
+        <div class="calendar-header">
+          <span class="arrow left-arrow" data-calendar="1">◄</span>
+          <h5 id="month1Header"></h5>
+          <span class="arrow right-arrow" data-calendar="1">►</span>
+        </div>
+        <table class="table table-bordered">
+          <thead>
+            <tr>
+              <th>Mo</th><th>Tu</th><th>We</th><th>Th</th><th>Fr</th><th>Sa</th><th>Su</th>
+            </tr>
+          </thead>
+          <tbody id="month1"></tbody>
+        </table>
+      </div>
+      <div class="col-md-6">
+        <div class="calendar-header">
+          <span class="arrow left-arrow" data-calendar="2">◄</span>
+          <h5 id="month2Header"></h5>
+          <span class="arrow right-arrow" data-calendar="2">►</span>
+        </div>
+        <table class="table table-bordered">
+          <thead>
+            <tr>
+              <th>Mo</th><th>Tu</th><th>We</th><th>Th</th><th>Fr</th><th>Sa</th><th>Su</th>
+            </tr>
+          </thead>
+          <tbody id="month2"></tbody>
+        </table>
+      </div>
+    </div>
+    <!-- Predefined Buttons Section -->
+    <div class="row mt-3">
+      <div class="col-md-12">
+        <button class="btn btn-outline-primary me-2" id="tonightBtn">Tonight</button>
+        <button class="btn btn-outline-primary me-2" id="tomorrowBtn">Tomorrow night</button>
+        <button class="btn btn-outline-primary me-2" id="thisWeekendBtn">This weekend</button>
+        <button class="btn btn-outline-primary" id="nextWeekendBtn">Next weekend</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS Bundle (includes Popper.js) via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Custom JavaScript -->
+  <script>
+    // Initialize variables
+    let baseDate = new Date(new Date().getFullYear(), new Date().getMonth(), 1); // Current month
+    let checkInDate = null;
+    let checkOutDate = null;
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+    // Format date as "Fri, 11-04-2025"
+    function formatDate(date) {
+      const dayName = days[date.getDay()];
+      const dd = String(date.getDate()).padStart(2, '0');
+      const mm = String(date.getMonth() + 1).padStart(2, '0');
+      const yyyy = date.getFullYear();
+      return `${dayName}, ${dd}-${mm}-${yyyy}`;
+    }
+
+    // Render a single calendar
+    function renderCalendar(containerId, year, month) {
+      const firstDay = new Date(year, month, 1);
+      const offset = (firstDay.getDay() + 6) % 7; // Adjust so Monday=0
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      let html = '';
+      let currentDay = 1 - offset;
+
+      for (let row = 0; row < 6; row++) {
+        html += '<tr>';
+        for (let col = 0; col < 7; col++) {
+          if (currentDay > 0 && currentDay <= daysInMonth) {
+            const date = new Date(year, month, currentDay);
+            let className = 'day';
+            if (checkInDate && date.getTime() === checkInDate.getTime()) {
+              className += ' selected';
+            }
+            if (checkOutDate && date.getTime() === checkOutDate.getTime()) {
+              className += ' selected';
+            }
+            if (checkInDate && checkOutDate && date > checkInDate && date < checkOutDate) {
+              className += ' in-range';
+            }
+            html += `<td class="${className}" data-date="${year}-${String(month + 1).padStart(2, '0')}-${String(currentDay).padStart(2, '0')}">${currentDay}</td>`;
+          } else {
+            html += '<td></td>';
+          }
+          currentDay++;
+        }
+        html += '</tr>';
+      }
+      document.getElementById(containerId).innerHTML = html;
+    }
+
+    // Render both calendars
+    function renderCalendars() {
+      const month1 = baseDate;
+      const month2 = new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 1);
+      document.getElementById('month1Header').textContent = month1.toLocaleString('default', { month: 'long', year: 'numeric' });
+      document.getElementById('month2Header').textContent = month2.toLocaleString('default', { month: 'long', year: 'numeric' });
+      renderCalendar('month1', month1.getFullYear(), month1.getMonth());
+      renderCalendar('month2', month2.getFullYear(), month2.getMonth());
+    }
+
+    // Update the displayed selected dates
+    function updateSelectedDates() {
+      document.getElementById('checkInDate').textContent = checkInDate ? formatDate(checkInDate) : 'Select date';
+      document.getElementById('checkOutDate').textContent = checkOutDate ? formatDate(checkOutDate) : 'Select date';
+    }
+
+    // Handle date selection
+    function selectDate(date) {
+      if (!checkInDate || (checkInDate && checkOutDate)) {
+        checkInDate = date;
+        checkOutDate = null;
+      } else if (date > checkInDate) {
+        checkOutDate = date;
+      } else {
+        checkInDate = date;
+        checkOutDate = null;
+      }
+      updateSelectedDates();
+      renderCalendars();
+    }
+
+    // Event listeners for day selection
+    document.getElementById('month1').addEventListener('click', (e) => {
+      if (e.target.classList.contains('day')) {
+        const dateStr = e.target.dataset.date;
+        const [year, month, day] = dateStr.split('-').map(Number);
+        const date = new Date(year, month - 1, day);
+        selectDate(date);
+      }
+    });
+    document.getElementById('month2').addEventListener('click', (e) => {
+      if (e.target.classList.contains('day')) {
+        const dateStr = e.target.dataset.date;
+        const [year, month, day] = dateStr.split('-').map(Number);
+        const date = new Date(year, month - 1, day);
+        selectDate(date);
+      }
+    });
+
+    // Navigation arrows
+    document.querySelectorAll('.left-arrow').forEach(arrow => {
+      arrow.addEventListener('click', () => {
+        baseDate = new Date(baseDate.getFullYear(), baseDate.getMonth() - 1, 1);
+        renderCalendars();
+      });
+    });
+    document.querySelectorAll('.right-arrow').forEach(arrow => {
+      arrow.addEventListener('click', () => {
+        baseDate = new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 1);
+        renderCalendars();
+      });
+    });
+
+    // Predefined date ranges
+    document.getElementById('tonightBtn').addEventListener('click', () => {
+      const today = new Date();
+      checkInDate = new Date(today);
+      checkOutDate = new Date(today);
+      checkOutDate.setDate(today.getDate() + 1);
+      updateSelectedDates();
+      renderCalendars();
+    });
+
+    document.getElementById('tomorrowBtn').addEventListener('click', () => {
+      const today = new Date();
+      checkInDate = new Date(today);
+      checkInDate.setDate(today.getDate() + 1);
+      checkOutDate = new Date(today);
+      checkOutDate.setDate(today.getDate() + 2);
+      updateSelectedDates();
+      renderCalendars();
+    });
+
+    document.getElementById('thisWeekendBtn').addEventListener('click', () => {
+      const today = new Date();
+      const day = today.getDay();
+      const daysUntilFriday = (5 - day + 7) % 7;
+      let nextFriday = new Date(today);
+      nextFriday.setDate(today.getDate() + daysUntilFriday);
+      if (daysUntilFriday === 0) { // Today is Friday
+        checkInDate = new Date(today);
+        checkOutDate = new Date(today);
+        checkOutDate.setDate(today.getDate() + 2);
+      } else {
+        checkInDate = nextFriday;
+        checkOutDate = new Date(nextFriday);
+        checkOutDate.setDate(nextFriday.getDate() + 2);
+      }
+      updateSelectedDates();
+      renderCalendars();
+    });
+
+    document.getElementById('nextWeekendBtn').addEventListener('click', () => {
+      const today = new Date();
+      const day = today.getDay();
+      const daysUntilFriday = (5 - day + 7) % 7 + 7;
+      const nextNextFriday = new Date(today);
+      nextNextFriday.setDate(today.getDate() + daysUntilFriday);
+      checkInDate = nextNextFriday;
+      checkOutDate = new Date(nextNextFriday);
+      checkOutDate.setDate(nextNextFriday.getDate() + 2);
+      updateSelectedDates();
+      renderCalendars();
+    });
+
+    // Search button functionality
+    document.getElementById('searchBtn').addEventListener('click', () => {
+      if (checkInDate && checkOutDate) {
+        const checkIn = formatDate(checkInDate).split(', ')[1];
+        const checkOut = formatDate(checkOutDate).split(', ')[1];
+        console.log('Check-in:', checkIn); // e.g., "11-04-2025"
+        console.log('Check-out:', checkOut); // e.g., "13-04-2025"
+        // You can modify this to use the dates as needed
+      } else {
+        alert('Please select both check-in and check-out dates.');
+      }
+    });
+
+    // Initial render
+    renderCalendars();
+  </script>
+</body>
+</html>

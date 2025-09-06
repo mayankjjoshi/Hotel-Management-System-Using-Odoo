@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data> 
+
+        <record id="group_manager" model="res.groups">
+            <field name="name">Manager</field>
+        </record>
+
+        <record id="group_receptionist" model="res.groups">
+            <field name="name">Receptionist</field>
+        </record>
+
+        <record id="group_view_calendar" model="res.groups">
+            <field name="name">View Calendar</field>
+        </record>
+
+        <record id="group_housekeeping" model="res.groups">
+            <field name="name">Housekeeping</field>
+            <field name="implied_ids" eval="[(4, ref('group_view_calendar'))]"/>
+        </record>
+
+        <record id="group_restaurant_staff" model="res.groups">
+            <field name="name">Restaurant Staff</field>
+            <field name="implied_ids" eval="[(4, ref('group_view_calendar'))]"/>
+        </record>
+
+        <record id="group_transportation_manager" model="res.groups">
+            <field name="name">Transportation Manager</field>
+            <field name="implied_ids" eval="[(4, ref('group_view_calendar'))]"/>
+        </record>
+
+        <record id="group_event_coordinator" model="res.groups">
+            <field name="name">Event Coordinator</field>
+            <field name="implied_ids" eval="[(4, ref('group_view_calendar'))]"/>
+        </record>
+
+        <record id="group_laundry" model="res.groups">
+            <field name="name">Laundry</field>
+            <field name="implied_ids" eval="[(4, ref('group_view_calendar'))]"/>
+        </record>
+
+        <record id="group_admin" model="res.groups">
+            <field name="name">Admin</field>
+            <field name="implied_ids" eval="[
+                (4, ref('group_manager')),
+                (4, ref('group_receptionist')),
+                (4, ref('group_view_calendar')),
+                (4, ref('group_housekeeping')),
+                (4, ref('group_restaurant_staff')),
+                (4, ref('group_transportation_manager')),
+                (4, ref('group_event_coordinator')),
+                (4, ref('group_laundry'))
+            ]"/>
+        </record>
+
+    </data>
+</odoo>

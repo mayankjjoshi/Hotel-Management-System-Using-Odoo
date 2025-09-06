@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="housekeeping_report_form" model="ir.ui.view">
+        <field name="name">housekeeping.report.form</field>
+        <field name="model">housekeeping.report</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="start_date"></field>
+                    <field name="end_date"></field>
+                    <field name="place" widget="radio" options="{'horizontal': True}"></field>
+                    <field name="hall_id" domain="[('company_id','=',company_id)]" invisible="place != 'hall'"></field>
+                    <field name="room_id" domain="[('company_id','=',company_id)]" invisible="place != 'room'"></field>
+                    <field name="housekeeping_status"></field>
+                </group>
+                <footer>
+                    <button name="get_housekeeping_report" string="Get Report" type="object" class="btn-primary" />
+                    <button string="Cancel" class="btn-danger" special="cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_get_housekeeping_report" model="ir.actions.act_window">
+        <field name="name">Get Housekeeping Report</field>
+        <field name="res_model">housekeeping.report</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="view_id" ref="housekeeping_report_form"/>
+    </record>
+</odoo>

@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="hotel_laundry_view_list" model="ir.ui.view">
+        <field name="name">hotel.laundry.view.list</field>
+        <field name="model">hotel.laundry</field>
+        <field name="arch" type="xml">
+            <list string="Hotel Laundry">
+                <header>
+                    <button name="%(hotel.action_get_laundry_report)d" string="Laundry Report"
+                        type="action" class="btn-primary" icon="fa-calendar" />
+                    <button name="laundry_completed" string="Done" type="object" class="btn-success" />
+                </header>
+                <field name="laundry_for"/>
+                <field name="room_booking_id"
+                    invisible="laundry_for != 'room_booking'"/>
+                <field name="room_id"
+                    invisible="laundry_for != 'room'"/>
+                <field name="hall_id"
+                    invisible="laundry_for != 'hall'"/>
+                <field name="quantity"/>
+                <field name="price"/>
+                <field name="total_price"/>
+                <field name="date" decoration-success="date &lt; current_datetime and status != 'done'"/>
+                <field name="deadline" decoration-danger="deadline &lt; current_datetime and status == 'pending'" decoration-success="deadline &lt; current_datetime and status == 'done'"/>
+                <field name="status" />
+            </list>
+        </field>
+    </record>
+    <record id="hotel_laundry_view_search" model="ir.ui.view">
+        <field name="name">hotel.laundry.view.search</field>
+        <field name="model">hotel.laundry</field>
+        <field name="arch" type="xml">
+            <search string="Hotel Laundry">
+                <field name="room_booking_id" />
+                <field name="date" />
+                <field name="deadline" />
+                <field name="status" />
+                <filter string="Pending Laundry" name="pending_laundry"
+                    domain="[('status', 'in', ['draft','pending'])]" />
+            </search>
+        </field>
+    </record>
+    <record id="hotel_laundry_view_form" model="ir.ui.view">
+        <field name="name">hotel.laundry.view.form</field>
+        <field name="model">hotel.laundry</field>
+        <field name="arch" type="xml">
+            <form string="Hotel Laundry">
+                <header>
+                    <button name="laundry_completed" string="Done" type="object"
+                        class="btn btn-primary" invisible="status!='pending'" groups="hotel.group_admin,hotel.group_manager,hotel.group_laundry"/>
+                    <button name="laundry_confirm" string="Confirm" type="object"
+                        class="btn btn-primary" invisible="status!='draft'"  groups="hotel.group_admin,hotel.group_manager,hotel.group_laundry"/>
+                    <field name="status" widget="statusbar" />
+                </header>
+                <sheet>
+                    <group string="Information">
+                        <field name="laundry_for" widget="radio" options="{'horizontal': True}"  readonly="status != 'draft'"/>
+                        <field name="room_booking_id"
+                            domain="[('booking_status', '=', 'checkin')]"
+                            invisible="laundry_for != 'room_booking'"
+                            required="laundry_for == 'room_booking'" groups="hotel.group_laundry"  readonly="status != 'draft'"/>
+                        <field name="room_id" domain="[('company_id','=',company_id)]"
+                            invisible="laundry_for != 'room'" required="laundry_for == 'room'"  readonly="status != 'draft'"/>
+                        <field name="hall_id" domain="[('company_id','=',company_id)]"
+                            invisible="laundry_for != 'hall'" required="laundry_for == 'hall'"  readonly="status != 'draft'"/>
+                        <field name="price" invisible="laundry_for != 'room_booking'"  readonly="1"/>
+                        <field name="quantity"  readonly="1"/>
+                        <field name="total_price" invisible="laundry_for != 'room_booking'"  readonly="1"/>
+                        <field name="date"  readonly="status != 'draft'"/>
+                        <field name="deadline"  readonly="status != 'draft'"/>
+                    </group>
+                    <notebook>
+                        <page string="Items">
+                            <field name="item_id" nolabel="1" readonly="status != 'draft'">
+                                <list editable="bottom">
+                                    <field name="name" />
+                                    <field name="quantity" />
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes"  readonly="status == 'done'">
+                            <field name="notes" string="Issues"
+                                placeholder="Please provide any issues or concerns with the laundry, such as missing or damaged items." />
+                        </page>
+                    </notebook>
+                </sheet>
+                <footer>
+                    <button name="laundry_confirm" string="Confirm" type="object"
+                        class="btn btn-primary" invisible="status!='draft'" />
+                    <button special="cancel" string="Discard" class="btn-secondary" />
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="hotel_laundry_action" model="ir.actions.act_window">
+        <field name="name">Hotel Laundry</field>
+        <field name="res_model">hotel.laundry</field>
+        <field name="context">{'search_default_pending_laundry':1}</field>
+        <field name="view_mode">list,form,search</field>
+    </record>
+
+</odoo>

@@ -1,0 +1,94 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_admin_rooms,Access Admin Rooms,model_hotel_rooms,group_admin,1,1,1,1
+access_manager_rooms,Access Manager Rooms,model_hotel_rooms,group_manager,1,1,1,0
+access_receptionist_rooms,Access Receptionist Rooms,model_hotel_rooms,group_receptionist,1,1,1,0
+access_housekeeping_rooms,Access Housekeeping Rooms,model_hotel_rooms,group_housekeeping,1,1,0,0
+access_laundry_rooms,Access Laundry Rooms,model_hotel_rooms,group_laundry,1,0,0,0
+access_admin_room_images,Access Admin Room Images,model_hotel_room_image,group_admin,1,1,1,1
+access_manager_room_images,Access Manager Room Images,model_hotel_room_image,group_manager,1,1,1,0
+access_receptionist_room_images,Access Receptionist Room Images,model_hotel_room_image,group_receptionist,1,1,1,0
+access_admin_facilities,Access Admin Facilities,model_hotel_facilities,group_admin,1,1,1,1
+access_manager_facilities,Access Manager Facilities,model_hotel_facilities,group_manager,1,1,1,0
+access_receptionist_facilities,Access Receptionist Facilities,model_hotel_facilities,group_receptionist,1,0,0,0
+access_admin_halls,Access Admin Halls,model_hotel_halls,group_admin,1,1,1,1
+access_manager_halls,Access Manager Halls,model_hotel_halls,group_manager,1,1,1,0
+access_event_coordinator_halls,Access Event Coordinator Halls,model_hotel_halls,group_event_coordinator,1,1,1,0
+access_housekeeping_halls,Access Housekeeping Halls,model_hotel_halls,group_housekeeping,1,1,0,0
+access_laundry_halls,Access Laundry Halls,model_hotel_halls,group_laundry,1,0,0,0
+access_admin_hall_images,Access Admin Hall Images,model_hotel_hall_image,group_admin,1,1,1,1
+access_manager_hall_images,Access Manager Hall Images,model_hotel_hall_image,group_manager,1,1,1,0
+access_event_coordinator_hall_images,Access Event Coordinator Hall Images,model_hotel_hall_image,group_event_coordinator,1,1,1,0
+access_admin_vehicles,Access Admin Vehicles,model_hotel_vehicals,group_admin,1,1,1,1
+access_manager_vehicles,Access Manager Vehicles,model_hotel_vehicals,group_manager,1,1,1,0
+access_transportation_manager_vehicles,Access Transportation Manager Vehicles,model_hotel_vehicals,group_transportation_manager,1,1,1,0
+access_receptionist_vehicles,Access Receptionist Vehicles,model_hotel_vehicals,group_receptionist,1,0,0,0
+access_admin_room_booking,Access Admin Room Booking,model_hotel_room_booking,group_admin,1,1,1,1
+access_room_booking_calendar,Access Admin Room Booking Calendar,model_hotel_room_booking,group_view_calendar,1,0,0,0
+access_manager_room_booking,Access Manager Room Booking,model_hotel_room_booking,group_manager,1,1,1,0
+access_receptionist_room_booking,Access Receptionist Room Booking,model_hotel_room_booking,group_receptionist,1,1,1,0
+access_laundry_room_booking,Access Laundry Room Booking,model_hotel_room_booking,group_laundry,1,0,0,0
+access_admin_extra_charges,Access Admin Extra Charges,model_hotel_extra_charges,group_admin,1,1,1,1
+access_manager_extra_charges,Access Manager Extra Charges,model_hotel_extra_charges,group_manager,1,1,1,0
+access_receptionist_extra_charges,Access Receptionist Extra Charges,model_hotel_extra_charges,group_receptionist,1,1,1,0
+access_laundry_extra_charges,Access Laundry Extra Charges,model_hotel_extra_charges,group_laundry,1,0,0,0
+access_admin_hall_booking,Access Admin Hall Booking,model_hotel_hall_booking,group_admin,1,1,1,1
+access_manager_hall_booking,Access Manager Hall Booking,model_hotel_hall_booking,group_manager,1,1,1,0
+access_event_coordinator_hall_booking,Access Event Coordinator Hall Booking,model_hotel_hall_booking,group_event_coordinator,1,1,1,0
+access_admin_hall_extra_charges,Access Admin Hall Extra Charges,model_hotel_hall_extra_charges,group_admin,1,1,1,1
+access_manager_hall_extra_charges,Access Manager Hall Extra Charges,model_hotel_hall_extra_charges,group_manager,1,1,1,0
+access_event_coordinator_hall_extra_charges,Access Event Coordinator Hall Extra Charges,model_hotel_hall_extra_charges,group_event_coordinator,1,1,1,0
+access_admin_seasonal_pricing,Access Admin Seasonal Pricing,model_hotel_seasonal_pricing,group_admin,1,1,1,1
+access_manager_seasonal_pricing,Access Manager Seasonal Pricing,model_hotel_seasonal_pricing,group_manager,1,1,1,0
+access_admin_housekeeping,Access Admin Housekeeping,model_house_keeping,group_admin,1,1,1,1
+access_manager_housekeeping,Access Manager Housekeeping,model_house_keeping,group_manager,1,1,1,0
+access_housekeeping_housekeeping,Access Housekeeping Housekeeping,model_house_keeping,group_housekeeping,1,1,1,0
+access_admin_laundry,Access Admin Laundry,model_hotel_laundry,group_admin,1,1,1,1
+access_manager_laundry,Access Manager Laundry,model_hotel_laundry,group_manager,1,1,1,1
+access_receptionist_laundry,Access Receptionist Laundry,model_hotel_laundry,group_receptionist,1,1,1,1
+access_laundry,Access Laundry,model_hotel_laundry,group_laundry,1,1,1,1
+access_admin_laundry_items,Access Admin Laundry Items,model_hotel_laundry_items,group_admin,1,1,1,1
+access_manager_laundry_items,Access Manager Laundry Items,model_hotel_laundry_items,group_manager,1,1,1,1
+access_receptionist_laundry_items,Access Receptionist Laundry Items,model_hotel_laundry_items,group_receptionist,1,1,1,1
+access_laundry_items,Access Laundry Items,model_hotel_laundry_items,group_laundry,1,1,1,1
+access_admin_transportation,Access Admin Transportation,model_hotel_transportation,group_admin,1,1,1,1
+access_manager_transportation,Access Manager Transportation,model_hotel_transportation,group_manager,1,1,1,0
+access_receptionist_transportation,Access Receptionist Transportation,model_hotel_transportation,group_receptionist,1,1,1,1
+access_transportation_manager_transportation,Access Transportation Manager Transportation,model_hotel_transportation,group_transportation_manager,1,1,1,0
+access_admin_restaurant_service,Access Admin Restaurant Service,model_hotel_restaurant_service,group_admin,1,1,1,1
+access_manager_restaurant_service,Access Manager Restaurant Service,model_hotel_restaurant_service,group_manager,1,1,1,1
+access_receptionist_restaurant_service,Access Manager Receptionist Service,model_hotel_restaurant_service,group_receptionist,1,1,1,1
+access_restaurant_staff_restaurant_service,Access Restaurant Staff Restaurant Service,model_hotel_restaurant_service,group_restaurant_staff,1,1,0,0
+access_admin_pricing_config,Access Admin Pricing Config,model_hotel_pricing_config,group_admin,1,1,1,1
+access_manager_pricing_config,Access Manager Pricing Config,model_hotel_pricing_config,group_manager,1,1,1,0
+access_mail_mail_manager,Mail Access Manager,mail.model_mail_mail,group_manager,1,1,1,1
+access_mail_mail_receptionist,Mail Access Receptionist,mail.model_mail_mail,group_receptionist,1,1,1,0
+access_mail_mail_event_coordinator,Mail Access Event Coordinator,mail.model_mail_mail,group_event_coordinator,1,1,1,0
+access_admin_room_booking_report,Access Admin Room Booking Report,model_room_booking_report,group_admin,1,1,1,1
+access_manager_room_booking_report,Access Manager Room Booking Report,model_room_booking_report,group_manager,1,1,1,1
+access_receptionist_room_booking_report,Access Receptionist Room Booking Report,model_room_booking_report,group_receptionist,1,1,1,1
+access_admin_hall_booking_report,Access Admin Hall Booking Report,model_hall_booking_report,group_admin,1,1,1,1
+access_manager_hall_booking_report,Access Manager Hall Booking Report,model_hall_booking_report,group_manager,1,1,1,1
+access_receptionist_event_coordinator_report,Access Event Coordinator Hall Booking Report,model_hall_booking_report,group_event_coordinator,1,1,1,1
+access_admin_housekeeping_report,Access Admin Housekeeping Report,model_housekeeping_report,group_admin,1,1,1,1
+access_manager_housekeeping_report,Access Manager Housekeeping Report,model_housekeeping_report,group_manager,1,1,1,1
+access_housekeeping_report,Access Receptionist Housekeeping Report,model_housekeeping_report,group_housekeeping,1,1,1,1
+access_admin_laundry_report,Access Admin Laundry Report,model_laundry_report,group_admin,1,1,1,1
+access_manager_laundry_report,Access Manager Laundry Report,model_laundry_report,group_manager,1,1,1,1
+access_receptionist_laundry_report,Access Receptionist Laundry Report,model_laundry_report,group_receptionist,1,1,1,1
+access_laundry_report,Access Laundry Report,model_laundry_report,group_laundry,1,1,1,1
+access_admin_restaurant_report,Access Admin Restaurant Report,model_restaurant_report,group_admin,1,1,1,1
+access_manager_restaurant_report,Access Manager Restaurant Report,model_restaurant_report,group_manager,1,1,1,1
+access_receptionist_restaurant_report,Access Receptionist Restaurant Report,model_restaurant_report,group_restaurant_staff,1,1,1,1
+access_admin_transportation_report,Access Admin Transportation Report,model_transportation_report,group_admin,1,1,1,1
+access_manager_transportation_report,Access Manager Transportation Report,model_transportation_report,group_manager,1,1,1,1
+access_receptionist_transportation_report,Access Receptionist Transportation Report,model_transportation_report,group_transportation_manager,1,1,1,1
+access_admin_room_payment_details,Access Admin Room Payment Details,model_room_payment_details,group_admin,1,1,1,1
+access_manager_room_payment_details,Access Manager Room Payment Details,model_room_payment_details,group_manager,1,1,1,0
+access_receptionist_room_payment_details,Access Receptionist Room Payment Details,model_room_payment_details,group_receptionist,1,1,1,0
+access_admin_hall_payment_details,Access Admin Hall Payment Details,model_hall_payment_details,group_admin,1,1,1,1
+access_manager_hall_payment_details,Access Manager Hall Payment Details,model_hall_payment_details,group_manager,1,1,1,0
+access_receptionist_hall_payment_details,Access Receptionist Hall Payment Details,model_hall_payment_details,group_event_coordinator,1,1,1,0
+access_admin_default_prices,Access Admin Default Prices,model_default_prices,group_admin,1,1,1,1
+access_manager_default_prices,Access Manager Default Prices,model_default_prices,group_manager,1,1,1,0
+access_guest_reviews,Access Guest Reviews,model_guest_reviews,,1,1,1,1
+access_guest_reviews_hall,Access Guest Reviews Hall,model_guest_reviews_hall,,1,1,1,1

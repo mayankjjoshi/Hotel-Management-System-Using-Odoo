@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Top‑level root -->
+    <menuitem
+        id="hotel_root_menu"
+        name="Hotel Management"
+        sequence="1"
+        action="hotel_rooms_booking_calendar_temp_action"/>
+
+    <!-- Rooms section -->
+    <menuitem
+        id="hotel_rooms_root_menu"
+        name="Rooms"
+        parent="hotel_root_menu"
+        sequence="2"
+        groups="hotel.group_admin,hotel.group_manager,hotel.group_receptionist"/>
+    <menuitem
+        id="hotel_rooms_menu"
+        name="View Rooms"
+        parent="hotel_rooms_root_menu"
+        sequence="1"
+        action="hotel_rooms_action"/>
+    <menuitem
+        id="hotel_room_booking_menu"
+        name="Room Booking"
+        parent="hotel_rooms_root_menu"
+        sequence="2"
+        action="hotel_rooms_booking_action"/>
+
+    <!-- Halls section -->
+    <menuitem
+        id="hotel_halls_root_menu"
+        name="Halls"
+        parent="hotel_root_menu"
+        sequence="3"
+        groups="hotel.group_admin,hotel.group_manager,hotel.group_event_coordinator"/>
+    <menuitem
+        id="hotel_hall_menu"
+        name="View Halls"
+        parent="hotel_halls_root_menu"
+        sequence="1"
+        action="hotel_hall_action"/>
+    <menuitem
+        id="hotel_hall_booking_menu"
+        name="Hall Booking"
+        parent="hotel_halls_root_menu"
+        sequence="2"
+        action="hotel_hall_booking_action"/>
+
+    <!-- Housekeeping, Laundry, Transportation, Restaurant -->
+    <menuitem
+        id="hotel_house_keeping_menu"
+        name="House Keeping"
+        parent="hotel_root_menu"
+        sequence="4"
+        action="house_keeping_action"/>
+    <menuitem
+        id="hotel_laundry_menu"
+        name="Laundry"
+        parent="hotel_root_menu"
+        sequence="5"
+        groups="hotel.group_admin,hotel.group_manager,hotel.group_laundry"
+        action="hotel_laundry_action"/>
+    <menuitem
+        id="hotel_transportation_menu"
+        name="Transportation"
+        parent="hotel_root_menu"
+        sequence="6"
+        groups="hotel.group_admin,hotel.group_manager,hotel.group_transportation_manager"
+        action="hotel_transportation_action"/>
+    <menuitem
+        id="restaurant_service_menu"
+        name="Restaurant"
+        parent="hotel_root_menu"
+        sequence="7"
+        groups="hotel.group_admin,hotel.group_manager,hotel.group_restaurant_staff"
+        action="hotel_restaurant_service_action"/>
+
+    <!-- Guest Reviews -->
+    <menuitem
+        id="guest_reviews_main_menu"
+        name="Guest Reviews"
+        parent="hotel_root_menu"
+        sequence="8"
+        groups="hotel.group_admin,hotel.group_manager,hotel.group_receptionist,hotel.group_event_coordinator"/>
+    <menuitem
+        id="guest_reviews_menu"
+        name="Room Reviews"
+        parent="guest_reviews_main_menu"
+        sequence="1"
+        groups="hotel.group_admin,hotel.group_manager,hotel.group_receptionist"
+        action="guest_reviews_action"/>
+    <menuitem
+        id="guest_reviews_hall_menu"
+        name="Hall Reviews"
+        parent="guest_reviews_main_menu"
+        sequence="2"
+        groups="hotel.group_admin,hotel.group_manager,hotel.group_event_coordinator"
+        action="guest_reviews_hall_action"/>
+
+    <!-- Configuration -->
+    <menuitem
+        id="hotel_configuration_menu"
+        name="Configuration"
+        parent="hotel_root_menu"
+        sequence="9"
+        groups="hotel.group_admin,hotel.group_manager"/>
+    <menuitem
+        id="hotel_facilities_menu"
+        name="Rooms Facilities"
+        parent="hotel_configuration_menu"
+        sequence="1"
+        action="hotel_room_facilities_action"/>
+    <menuitem
+        id="hotel_seasonal_pricing_menu"
+        name="Seasonal Pricing"
+        parent="hotel_configuration_menu"
+        sequence="2"
+        action="hotel_seasonal_pricing_action"/>
+    <menuitem
+        id="hotel_vehical_menu"
+        name="Manage Vehicles"
+        parent="hotel_configuration_menu"
+        sequence="3"
+        groups="hotel.group_admin,hotel.group_manager,hotel.group_transportation_manager"
+        action="hotel_vehical_action"/>
+    <menuitem
+        id="hotel_pricing_menu"
+        name="Manage Pricing and Time"
+        parent="hotel_configuration_menu"
+        sequence="4"
+        action="action_hotel_pricing_config"/>
+</odoo>

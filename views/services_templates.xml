@@ -1,0 +1,1655 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Transportation Template -->
+    <template id="hotel_room_booking_transport_template" name="Hotel Room Booking Transport">
+        <t t-call="website.layout">
+            <t t-if="error_msg">
+                <div class="alert alert-danger text-center mt-3" role="alert">
+                    <t t-esc="error_msg"/>
+                    <a href="/current/bookings" class="btn btn-primary ms-2">Go to Bookings</a>
+                </div>
+            </t>
+            <t t-else="">
+                <t t-set="head">
+                    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-kenU1KFdBIe4zVF0s0G1M5b4hcpxyD9F7jL+jjXkk+Q2h455rYXK/7HAuoJl+0I4" crossorigin="anonymous"></script>
+                    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+                </t>
+                <div class="container py-5">
+
+                    <h1 class="mb-4">Select Vehical</h1>
+                    
+                    <div class="row row-cols-1 row-cols-md-3 g-4 mb-5">
+                        <t t-foreach="vehicles" t-as="vehicle">
+                            <div class="col">
+                                <div class="card h-100 shadow">
+                                    <t t-if="vehicle.image">
+                                        <img t-att-src="'data:image/png;base64,' + str(vehicle.image.decode('utf-8') if vehicle.image else '')" class="card-img-top" alt="Vehicle" style="height: 200px; object-fit: cover;"/>
+                                    </t>
+                                    <t t-else="">
+                                        <img src="/hotel/static/src/img/no_image.png" class="card-img-top" alt="Vehicle" style="height: 200px; object-fit: cover;"/>
+                                    </t>
+                                    <div class="card-body">
+                                        <h5 class="card-title"><t t-esc="vehicle.vehicel_name"/></h5>
+                                        <p class="card-text">
+                                            <strong>Price:</strong> <t t-esc="vehicle.company_id.currency_id.symbol"/><t t-esc="vehicle.vehicel_price"/> per km<br/>
+                                            <strong>Capacity:</strong> <t t-esc="vehicle.capacity"/> persons<br/>
+                                        </p>
+                                        <a class="btn btn-primary mt-2" t-att-data-vehicle-id="vehicle.id" t-att-data-vehicle-price="vehicle.vehicel_price" t-att-data-booking-id="booking_id" onclick="showTransportationForm(this)">Book This Vehicle</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+
+                <div class="modal fade" id="transportPopup" tabindex="-1" aria-labelledby="transportPopupLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="transportPopupLabel">Required Information</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <form id="transportationForm" action="javascript:confirmTransportation()">
+                                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                    <input type="hidden" name="vehical_id" id="selected_vehicle_id"/>
+                                    <input type="hidden" name="vehicle_price" id="vehicle_price"/>
+                                    <input type="hidden" name="booking_id" id="booking_id"/>
+                                    
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <label for="pickup_location" class="form-label">Pickup Location</label>
+                                            <input type="text" class="form-control" id="pickup_location" name="pickup_location" required="required"/>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="drop_location" class="form-label">Drop Location</label>
+                                            <input type="text" class="form-control" id="drop_location" name="drop_location" required="required"/>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <label for="kilometers" class="form-label">Kilometers</label>
+                                            <input type="number" class="form-control" id="kilometers" name="kilometers" onchange="javascript:calculateTotalAmount();" required="required"/>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="service_date" class="form-label">Service Date</label>
+                                            <input type="datetime-local" class="form-control" id="service_date" name="service_date" required="required"/>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <label for="total_amount" class="form-label">Total Amount</label>
+                                            <input type="number" class="form-control" id="total_amount" name="total_amount" readonly="readonly" required="required"/>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="text-end">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn btn-primary">Confirm Transportation</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Success Modal -->
+                <div class="modal fade" id="orderSuccessModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header bg-success text-white">
+                                <h5 class="modal-title">Transportation Confirmation</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                    aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body text-center py-4">
+                                <i class="fas fa-check-circle text-success fa-4x mb-3"></i>
+                                <h4>Your order has been placed!</h4>
+                                <p id="success-message">Transportation order confirmed. Charges will be added to your invoice.</p>
+                            </div>
+                            <div class="modal-footer">
+                                <a href="/current/bookings" class="btn btn-primary">View My Bookings</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <script>
+                    function showTransportationForm(button) {
+                        const vehicleId = button.getAttribute('data-vehicle-id');
+                        const vehiclePrice = button.getAttribute('data-vehicle-price');
+                        const bookingId = button.getAttribute('data-booking-id');
+                        
+                        // Set values to hidden fields
+                        document.getElementById('selected_vehicle_id').value = vehicleId;
+                        document.getElementById('vehicle_price').value = vehiclePrice;
+                        document.getElementById('booking_id').value = bookingId;
+
+                        // Show modal
+                        var myModal = new bootstrap.Modal(document.getElementById('transportPopup'));
+                        myModal.show();
+                    }
+                    function calculateTotalAmount() {
+                        const kilometers = document.getElementById('kilometers').value;
+                        const vehiclePrice = document.getElementById('vehicle_price').value;
+                        const totalAmount = kilometers * vehiclePrice;
+                        document.getElementById('total_amount').value = totalAmount;
+                    }
+
+                    function confirmTransportation() {
+                        var form = document.getElementById('transportationForm');
+                        var formData = new FormData(form);
+                        const formDataObj = {};
+                        formData.forEach((value, key) => {
+                            formDataObj[key] = value;
+                        });
+                        formDataObj['booking_id'] = document.getElementById('booking_id').value;
+                        
+                        // Send POST request to payment endpoint
+                        fetch('/guest/transportation/submit', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(formDataObj)
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.result.success) {
+                                document.getElementById('success-message').textContent = data.result.message || '';
+                                var successModal = new bootstrap.Modal(document.getElementById('orderSuccessModal'));
+                                successModal.show();
+                            } else {
+                                alert(data.result.message || 'An error occurred confirming the transportation request');
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            alert('An error occurred while processing your request');
+                        });
+                    }
+                    document.addEventListener("DOMContentLoaded", function() {
+                    });
+                </script>
+            </t>
+        </t>
+    </template>
+
+    <!-- Laundry Template -->
+    <template id="hotel_room_booking_laundry_template" name="Hotel Room Booking Laundry">
+        <t t-call="website.layout">
+            <t t-if="error_msg">
+                <div class="alert alert-danger text-center mt-3" role="alert">
+                    <t t-esc="error_msg" />
+                    <a href="/current/bookings" class="btn btn-primary ms-2">Go to Bookings</a>
+                </div>
+            </t>
+            <t t-else="">
+                <t t-set="head">
+                    <meta t-att-name="'csrf-token'" t-att-content="request.csrf_token()" />
+                    <script
+                        src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"
+                        integrity="sha384-kenU1KFdBIe4zVF0s0G1M5b4hcpxyD9F7jL+jjXkk+Q2h455rYXK/7HAuoJl+0I4"
+                        crossorigin="anonymous"></script>
+                </t>
+                <div class="container mt-4">
+                    <h1 class="text-center mb-4">Laundry Service</h1>
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-primary text-white">
+                            <h3 class="card-title mb-0">Request Laundry Service</h3>
+                        </div>
+                        <div class="card-body">
+                            <!-- Laundry Service Form -->
+                            <form id="laundry_form" class="needs-validation" novalidate="novalidate">
+                                <input type="hidden" id="booking_id" name="booking_id"
+                                    t-att-value="docs.id" />
+
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label for="date" class="form-label">Pickup Date &amp; Time</label>
+                                        <input type="datetime-local" class="form-control" id="date"
+                                            name="date" required="required"
+                                            t-att-value="(datetime.datetime.now() + datetime.timedelta(hours=6, minutes=30)).strftime('%Y-%m-%dT%H:%M')" />
+                                        <div class="form-text">Please select a time after from now</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="laundry_price" class="form-label">Price Per Item</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><t t-esc="docs.company_id.currency_id.symbol"/></span>
+                                            <input type="number" class="form-control"
+                                                name="laundry_price" id="laundry_price"
+                                                t-att-value="default_laundry_price"
+                                                readonly="readonly" />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="card mb-4">
+                                    <div class="card-header bg-light">
+                                        <h4 class="card-title mb-0">Laundry Items</h4>
+                                    </div>
+                                    <div class="card-body">
+                                        <table class="table table-bordered table-hover"
+                                            id="laundry_items_table">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Item Name</th>
+                                                    <th style="width: 150px">Quantity</th>
+                                                    <th style="width: 100px">Action</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="itemsTableBody">
+                                                <tr class="item-row">
+                                                    <td>
+                                                        <input type="text"
+                                                            class="form-control item-name"
+                                                            name="item_name[]"
+                                                            placeholder="Item Name"
+                                                            required="required" />
+                                                    </td>
+                                                    <td>
+                                                        <input type="number"
+                                                            class="form-control item-quantity"
+                                                            name="item_quantity[]" placeholder="Qty"
+                                                            value="1" min="1" required="required" />
+                                                    </td>
+                                                    <td>
+                                                        <button type="button"
+                                                            class="btn btn-danger btn-sm remove-btn"
+                                                            disabled="disabled">
+                                                            <i class="fa fa-trash" /> Remove </button>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                        <button type="button" class="btn btn-success"
+                                            id="add_item_btn">
+                                            <i class="fa fa-plus" /> Add Item </button>
+                                    </div>
+                                </div>
+
+                                <div class="row mb-4">
+                                    <div class="col-md-6">
+                                        <label for="total_quantity" class="form-label">Total
+                                            Quantity</label>
+                                        <input type="number" class="form-control"
+                                            name="total_quantity" id="total_quantity" value="1"
+                                            readonly="readonly" />
+                                    </div> 
+                                    <div class="col-md-6">
+                                        <label for="total_price" class="form-label">Total Price</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><t t-esc="docs.company_id.currency_id.symbol"/></span>
+                                            <input type="number" class="form-control"
+                                                name="total_price" id="total_price"
+                                                t-att-value="default_laundry_price"
+                                                readonly="readonly" />
+                                            <input type="hidden" name="default_laundry_price"
+                                                id="default_laundry_price"
+                                                t-att-value="default_laundry_price" />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="notes" class="form-label">Special Instructions</label>
+                                    <textarea class="form-control" id="notes" name="notes" rows="3"
+                                        placeholder="Any special instructions or notes for your laundry (optional)"></textarea>
+                                </div>
+
+                                <div class="d-grid gap-2">
+                                    <button type="button" class="btn btn-primary btn-lg"
+                                        id="confirm_btn">
+                                        <i class="fa fa-check-circle" /> Confirm Laundry Order </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </t>
+            <!-- Success Modal -->
+            <div class="modal fade" id="orderSuccessModal" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header bg-success text-white">
+                            <h5 class="modal-title">Laundry Confirmation</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body text-center py-4">
+                            <i class="fas fa-check-circle text-success fa-4x mb-3"></i>
+                            <h4>Your order has been placed!</h4>
+                            <p id="success-message">Laundry order confirmed. Charges will be added to your invoice.</p>
+                        </div>
+                        <div class="modal-footer">
+                            <a href="/current/bookings" class="btn btn-primary">View My Bookings</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <script type="text/javascript">
+                document.addEventListener('DOMContentLoaded', function() {
+                    updateTotals();
+
+                    document.getElementById('add_item_btn').addEventListener('click', addItemRow);
+                    document.getElementById('laundry_items_table').addEventListener('click', function(e) {
+                        if (e.target.classList.contains('remove-btn') || 
+                            (e.target.parentElement &amp;&amp; e.target.parentElement.classList.contains('remove-btn'))) {
+                            const button = e.target.classList.contains('remove-btn') ? e.target : e.target.parentElement;
+                            removeItemRow(button);
+                        }
+                    });
+
+                    document.getElementById('itemsTableBody').addEventListener('change', function(e) {
+                        if (e.target.classList.contains('item-quantity')) {
+                            updateTotals();
+                        }
+                    });
+
+                    document.getElementById('confirm_btn').addEventListener('click', confirmLaundryOrder);
+                });
+
+                function addItemRow() {
+                    // Get table body
+                    const tableBody = document.getElementById('itemsTableBody');
+                    const removeButtons = document.querySelectorAll('.remove-btn');
+                    removeButtons.forEach(function(button) {
+                        button.disabled = false;
+                    });
+
+                    const firstRow = document.querySelector('.item-row');
+                    const newRow = firstRow.cloneNode(true);
+
+                    newRow.querySelector('.item-name').value = '';
+                    newRow.querySelector('.item-quantity').value = 1;
+                    newRow.querySelector('.remove-btn').disabled = false;
+
+                    tableBody.appendChild(newRow);
+
+                    updateTotals();
+                }
+
+                function removeItemRow(button) {
+                    const row = button.closest('tr');
+                    const tableBody = document.getElementById('itemsTableBody');
+
+                    if (tableBody.querySelectorAll('tr.item-row').length > 1) {
+                        tableBody.removeChild(row);
+
+                        if (tableBody.querySelectorAll('tr.item-row').length === 1) {
+                            tableBody.querySelector('.remove-btn').disabled = true;
+                        }
+
+                        updateTotals();
+                    }
+                }
+
+                function updateTotals() {
+                    const quantityInputs = document.querySelectorAll('.item-quantity');
+                    let totalQuantity = 0;
+
+                    quantityInputs.forEach(function(input) {
+                        totalQuantity += parseInt(input.value) || 0;
+                    });
+
+                    const pricePerItem = parseFloat(document.getElementById('laundry_price').value) || 0;
+                    const defaultPrice = parseFloat(document.getElementById('default_laundry_price').value) || 0;
+                    
+                    if (defaultPrice !== pricePerItem) {
+                        document.getElementById('laundry_price').value = defaultPrice;
+                    }
+
+                    const totalPrice = totalQuantity * pricePerItem;
+                    document.getElementById('total_quantity').value = totalQuantity;
+                    document.getElementById('total_price').value = totalPrice.toFixed(2);
+                }
+
+                function confirmLaundryOrder() {
+                    const form = document.getElementById('laundry_form');
+                    if (!form.checkValidity()) {
+                        form.classList.add('was-validated');
+                        return;
+                    }
+
+                    const bookingId = document.getElementById('booking_id').value;
+                    const date = document.getElementById('date').value;
+                    const notes = document.getElementById('notes').value;
+                    const price = document.getElementById('laundry_price').value;
+                    const defaultLaundryPrice = document.getElementById('default_laundry_price').value;
+
+                    const items = [];
+                    const rows = document.querySelectorAll('.item-row');
+
+                    rows.forEach(function(row) {
+                        items.push({
+                            name: row.querySelector('.item-name').value,
+                            quantity: parseInt(row.querySelector('.item-quantity').value) || 0
+                        });
+                    });
+
+                    const payload = {
+                        booking_id: bookingId,
+                        date: date,
+                        notes: notes,
+                        price: price,
+                        items: items,
+                        laundry_for: 'room_booking',
+                        default_laundry_price: defaultLaundryPrice
+                    };
+
+                    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+                    fetch('/guest/laundry/submit', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': csrfToken
+                        },
+                        body: JSON.stringify(payload)
+                    })
+                    .then(function(response) {
+                        if (!response.ok) {
+                            throw new Error('Network response was not ok');
+                        }
+                        return response.json();
+                    })
+                    .then(function(data) {
+                        if (data.result.success) {
+                            document.getElementById('success-message').textContent = data.result.message || '';
+                            var successModal = new bootstrap.Modal(document.getElementById('orderSuccessModal'));
+                            successModal.show();
+                        } else {
+                            alert(data.result.message || 'An error occurred with your laundry order');
+                        }
+                    })
+                    .catch(function(error) {
+                        console.error('Error:', error);
+                        alert('An error occurred while processing your request. Please try again.');
+                    });
+                }
+
+            </script>
+        </t>
+    </template>
+
+    <!-- Restaurant Template -->
+    <template id="hotel_room_booking_restaurant_template" name="Hotel Room Booking Restaurant">
+        <t t-call="website.layout">
+            <t t-if="error_msg">
+                <div class="alert alert-danger text-center mt-3" role="alert">
+                    <t t-esc="error_msg" />
+                    <a href="/current/bookings" class="btn btn-primary ms-2">Go to Bookings</a>
+                </div>
+            </t>
+            <t t-else="">
+                <t t-set="head">
+                    <meta t-att-name="'csrf-token'" t-att-content="request.csrf_token()" />
+                    <link rel="stylesheet"
+                        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+                    <script
+                        src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"
+                        integrity="sha384-kenU1KFdBIe4zVF0s0G1M5b4hcpxyD9F7jL+jjXkk+Q2h455rYXK/7HAuoJl+0I4"
+                        crossorigin="anonymous"></script>
+                    <style>
+                        /* Menu Navigation */
+                        .menu-section-nav {
+                            padding: 15px 0;
+                            margin-bottom: 30px;
+                            overflow-x: auto;
+                            white-space: nowrap;
+                        }
+                        .menu-section-nav a {
+                            padding: 10px 20px;
+                            margin-right: 10px;
+                            border-radius: 50px;
+                            display: inline-block;
+                            text-decoration: none;
+                            color: #495057;
+                            font-weight: 600;
+                            transition: background-color 0.3s, color 0.3s;
+                        }
+                        .menu-section-nav a.active,
+                        .menu-section-nav a:hover {
+                            background-color: #0d6efd;
+                            color: white;
+                        }
+                        /* Menu Cards */
+                        .menu-item .card {
+                            border: none;
+                            border-radius: 10px;
+                            transition: transform 0.3s ease, box-shadow 0.3s ease;
+                        }
+                        .menu-item .card:hover {
+                            transform: translateY(-5px);
+                            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+                        }
+                        .menu-item .card-img-top {
+                            height: 200px;
+                            object-fit: contain;
+                            border-top-left-radius: 10px;
+                            border-top-right-radius: 10px;
+                        }
+                        /* Cart Summary */
+                        .cart-summary {
+                            position: sticky;
+                            top: 20px;
+                            padding: 25px;
+                            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+                            border-radius: 10px;
+                            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+                        }
+                        .cart-summary h4 {
+                            font-weight: 700;
+                        }
+                        .badge-cart {
+                            position: absolute;
+                            top: -10px;
+                            right: -10px;
+                            background-color: #dc3545;
+                            color: white;
+                            border-radius: 50%;
+                            width: 22px;
+                            height: 22px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            font-size: 12px;
+                        }
+                        .empty-cart-message {
+                            text-align: center;
+                            padding: 30px;
+                            color: #6c757d;
+                        }
+                    </style>
+                </t>
+
+                <div class="container py-5">
+                    <!-- Search Bar -->
+                    <div class="row mb-4">
+                        <div class="col-md-6 offset-md-3">
+                            <input type="text" id="menu-search-input" class="form-control" placeholder="Search for items..."/>
+                        </div>
+                    </div>
+
+                    <!-- Menu section navigation -->
+                    <div class="menu-section-nav">
+                        <div class="container">
+                            <a href="#all" class="active"
+                                onclick="filterMenuItems('all', this); return false;">All</a>
+                            <t t-set="categories" t-value="menu_items.mapped('pos_categ_ids')" />
+                            <t t-foreach="categories" t-as="category">
+                                <a t-att-href="'#category-' + str(category.id)"
+                                    t-att-onclick="'filterMenuItems(' + str(category.id) + ', this); return false;'">
+                                    <t t-esc="category.name" />
+                                </a>
+                            </t>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <!-- Menu items -->
+                        <div class="col-md-8">
+                            <div class="menu-items-container">
+                                <t t-set="categories" t-value="menu_items.mapped('pos_categ_ids')" />
+                                <t t-foreach="categories" t-as="category">
+                                    <div t-att-id="'category-' + str(category.id)"
+                                        class="menu-category mb-4 p-3 shadow-sm">
+                                        <h3 class="section-heading mb-3">
+                                            <t t-esc="category.name" />
+                                        </h3>
+
+                                        <div class="row row-cols-1 row-cols-md-2 g-4">
+                                            <t
+                                                t-foreach="menu_items.filtered(lambda i: category in i.pos_categ_ids)" t-as="item">
+                                                <div class="col menu-item" t-att-data-category-id="category.id">
+                                                    <div class="card h-100">
+                                                        <t t-if="item.image_1920">
+                                                            <img
+                                                                t-att-src="'data:image/png;base64,' + str(item.image_1920.decode('utf-8') if item.image_1920 else '')"
+                                                                class="card-img-top" alt="Menu Item" />
+                                                        </t>
+                                                        <t t-else="">
+                                                            <img
+                                                                src="/hotel/static/src/img/no_image.png"
+                                                                class="card-img-top" alt="Menu Item" />
+                                                        </t>
+                                                        <div class="card-body">
+                                                            <h5 class="card-title">
+                                                                <t t-esc="item.name" />
+                                                            </h5>
+                                                            <p class="card-text text-muted">
+                                                                <t t-esc="item.description_sale or ''" />
+                                                            </p>
+                                                            <div
+                                                                class="d-flex justify-content-between align-items-center">
+                                                                <span class="text-primary fw-bold"><t t-esc = "curreny_symbol"/><t
+                                                                        t-esc="'%.2f' % item.list_price" /></span>
+                                                                <div class="quantity-control position-relative">
+                                                                    <button type="button"
+                                                                        class="decrease-quantity btn btn-outline-secondary btn-sm"
+                                                                        t-att-data-product-id="item.id"
+                                                                        onclick="decreaseQuantity(this)">
+                                                                        -</button>
+                                                                    <input type="number"
+                                                                        class="item-quantity form-control d-inline-block mx-1"
+                                                                        t-att-data-product-id="item.id"
+                                                                        t-att-id="'quantity_' + str(item.id)"
+                                                                        t-att-name="'quantity_' + str(item.id)"
+                                                                        min="0" value="0"
+                                                                        style="width:60px;"
+                                                                        onchange="updateCart()" />
+                                                                    <button type="button"
+                                                                        class="increase-quantity btn btn-outline-secondary btn-sm"
+                                                                        t-att-data-product-id="item.id"
+                                                                        onclick="increaseQuantity(this)">
+                                                                        +</button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </t>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <!-- Cart summary -->
+                        <div class="col-md-4">
+                            <div class="cart-summary position-sticky">
+                                <h4 class="mb-3"> Your Order <span class="badge rounded-pill"
+                                        id="cart-item-count">0</span>
+                                </h4>
+                                <div id="empty-cart-message" class="empty-cart-message">
+                                    <i class="fas fa-shopping-cart fa-3x mb-3"></i>
+                                    <p>Your cart is empty</p>
+                                </div>
+                                <div id="cart-items" class="d-none">
+                                    <ul class="list-group mb-3" id="cart-items-list">
+                                        
+                                    </ul>
+                                    <div class="d-flex justify-content-between mb-3 fw-bold">
+                                        <span>Total:</span>
+                                        <span id="cart-total">0.00</span>
+                                    </div>
+
+                                    <!-- Special instructions -->
+                                    <div class="mb-3">
+                                        <label for="special-instructions" class="form-label">Special
+                                            Instructions</label>
+                                        <textarea class="form-control" id="special-instructions"
+                                            name="special_instructions" rows="2"
+                                            placeholder="Any allergies or special requests?"></textarea>
+                                    </div>
+
+                                    <!-- Booking ID and CSRF token -->
+                                    <input type="hidden" id="booking_id" name="booking_id"
+                                        t-att-value="booking_id" />
+                                    <input type="hidden" name="csrf_token"
+                                        t-att-value="request.csrf_token()" />
+
+                                    <!-- Place order button -->
+                                    <button type="button" id="place-order-btn"
+                                        class="btn btn-primary btn-lg w-100"
+                                        onclick="placeOrder()" disabled="disabled">
+                                        Place Order
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Success Modal -->
+                <div class="modal fade" id="orderSuccessModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header bg-success text-white">
+                                <h5 class="modal-title">Order Confirmation</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                    aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body text-center py-4">
+                                <i class="fas fa-check-circle text-success fa-4x mb-3"></i>
+                                <h4>Your order has been placed!</h4>
+                                <p id="success-message">Your restaurant order has been confirmed and
+                                    will be delivered to your room shortly.</p>
+                            </div>
+                            <div class="modal-footer">
+                                <a href="/current/bookings" class="btn btn-primary">View My Bookings</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <script>
+                    // Object to hold menu item data for cart management.
+                    var menuItems = {};
+                    document.addEventListener('DOMContentLoaded', function() {
+                        // Populate the menuItems object from server-side data.
+                        <t t-foreach="menu_items" t-as="item">
+                            menuItems['<t t-esc="item.id"/>'] = {
+                                id: <t t-esc="item.id"/>,
+                                name: '<t t-esc="item.name"/>',
+                                price: <t t-esc="item.list_price"/>
+                            };
+                        </t>
+
+                        // Search functionality: Filter items as user types.
+                        document.getElementById('menu-search-input').addEventListener('keyup', function(){
+                            var searchTerm = this.value.toLowerCase();
+                            var items = document.querySelectorAll('.menu-item');
+                            if (searchTerm.trim() !== "") {
+                                items.forEach(function(item) {
+                                    var itemName = item.querySelector('.card-title') ? item.querySelector('.card-title').textContent.toLowerCase() : "";
+                                    var itemDesc = item.querySelector('.card-text') ? item.querySelector('.card-text').textContent.toLowerCase() : "";
+                                    if (itemName.indexOf(searchTerm) !== -1 || itemDesc.indexOf(searchTerm) !== -1) {
+                                        item.style.display = 'block';
+                                    } else {
+                                        item.style.display = 'none';
+                                    }
+                                });
+                            } else {
+                                // If search is cleared, re-apply the active category filter.
+                                var activeLink = document.querySelector('.menu-section-nav a.active');
+                                if (activeLink) {
+                                    var href = activeLink.getAttribute('href');
+                                    if (href === '#all'){
+                                        items.forEach(function(item){ item.style.display = 'block'; });
+                                    } else {
+                                        var categoryId = href.replace('#category-', '');
+                                        items.forEach(function(item){
+                                            if(item.getAttribute('data-category-id') === categoryId) {
+                                                item.style.display = 'block';
+                                            } else {
+                                                item.style.display = 'none';
+                                            }
+                                        });
+                                    }
+                                } else {
+                                    items.forEach(function(item){ item.style.display = 'block'; });
+                                }
+                            }
+                        });
+                    });
+                    
+                    // Filter menu items by category
+                    function filterMenuItems(categoryId, element) {
+                        var navLinks = document.querySelectorAll('.menu-section-nav a');
+                        for (var i = 0; i &lt; navLinks.length; i++) {
+                            navLinks[i].classList.remove('active');
+                        }
+                        element.classList.add('active');
+                        
+                        var items = document.querySelectorAll('.menu-item');
+                        for (var j = 0; j &lt; items.length; j++) {
+                            if (categoryId === 'all' || items[j].dataset.categoryId === String(categoryId)) {
+                                items[j].style.display = 'block';
+                            } else {
+                                items[j].style.display = 'none';
+                            }
+                        }
+                    }
+
+                    // Increase quantity for a given product
+                    function increaseQuantity(button) {
+                        var productId = button.dataset.productId;
+                        var input = document.getElementById('quantity_' + productId);
+                        input.value = parseInt(input.value) + 1;
+                        updateCart();
+                    }
+                    
+                    // Decrease quantity for a given product
+                    function decreaseQuantity(button) {
+                        var productId = button.dataset.productId;
+                        var input = document.getElementById('quantity_' + productId);
+                        var value = parseInt(input.value);
+                        if (value > 0) {
+                            input.value = value - 1;
+                            updateCart();
+                        }
+                    }
+                    
+                    // Update cart display and totals
+                    function updateCart() {
+                        var cartList = document.getElementById('cart-items-list');
+                        var emptyMessage = document.getElementById('empty-cart-message');
+                        var cartContainer = document.getElementById('cart-items');
+                        var placeOrderBtn = document.getElementById('place-order-btn');
+                        cartList.innerHTML = '';
+                        
+                        var totalItems = 0, subtotal = 0;
+                        var quantityInputs = document.querySelectorAll('.item-quantity');
+                        for (var i = 0; i &lt; quantityInputs.length; i++) {
+                            var input = quantityInputs[i];
+                            var productId = input.dataset.productId;
+                            var quantity = parseInt(input.value);
+                            if (quantity > 0) {
+                                totalItems += quantity;
+                                var product = menuItems[productId];
+                                var itemTotal = quantity * product.price;
+                                subtotal += itemTotal;
+                                
+                                var li = document.createElement('li');
+                                li.className = 'list-group-item d-flex justify-content-between align-items-center';
+                                li.innerHTML = '<div><h6 class="my-0">' + product.name + '</h6>' +
+                                            '<small class="text-muted"><t t-esc = "curreny_symbol"/>' + product.price.toFixed(2) + ' × ' + quantity + '</small></div>' +
+                                            '<span><t t-esc = "curreny_symbol"/>' + itemTotal.toFixed(2) + '</span>';
+                                cartList.appendChild(li);
+                            }
+                        }
+                        
+                        document.getElementById('cart-item-count').textContent = totalItems;
+                        document.getElementById('cart-total').textContent = '<t t-esc = "curreny_symbol"/>' + subtotal.toFixed(2);
+                        
+                        if (totalItems > 0) {
+                            emptyMessage.classList.add('d-none');
+                            cartContainer.classList.remove('d-none');
+                            placeOrderBtn.disabled = false;
+                        } else {
+                            emptyMessage.classList.remove('d-none');
+                            cartContainer.classList.add('d-none');
+                            placeOrderBtn.disabled = true;
+                        }
+                    }
+                    
+                    function placeOrder() {
+                        var orderItems = [];
+                        var quantityInputs = document.querySelectorAll('.item-quantity');
+                        for (var i = 0; i &lt; quantityInputs.length; i++) {
+                            var input = quantityInputs[i];
+                            var productId = input.dataset.productId;
+                            var quantity = parseInt(input.value);
+                            if (quantity > 0) {
+                                orderItems.push({ product_id: productId, quantity: quantity });
+                            }
+                        }
+                        
+                        if (orderItems.length === 0) {
+                            document.getElementById('error-message').textContent = 'Please add at least one item to your cart.';
+                            var errorModal = new bootstrap.Modal(document.getElementById('orderErrorModal'));
+                            errorModal.show();
+                            return;
+                        }
+                        
+                        var specialInstructions = document.getElementById('special-instructions').value;
+                        var bookingId = document.getElementById('booking_id').value;
+                        var csrfToken = document.querySelector('input[name="csrf_token"]').value;
+                        
+                        var payload = { items: orderItems, booking_id: bookingId, special_instructions: specialInstructions };
+                        
+                        // Using fetch with plain JavaScript (no jQuery)
+                        fetch('/guest/restaurant/submit', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': csrfToken
+                            },
+                            body: JSON.stringify(payload)
+                        })
+                        .then(function(response) {
+                            if (!response.ok) { throw new Error('Network response was not ok'); }
+                            return response.json();
+                        })
+                        .then(function(data) {
+                            if (data.result.success) {
+                                document.getElementById('success-message').textContent = data.result.message || 'Your restaurant order has been confirmed and will be delivered to your room shortly.';
+                                var successModal = new bootstrap.Modal(document.getElementById('orderSuccessModal'));
+                                successModal.show();
+                                clearCart();
+                            } else {
+                                document.getElementById('error-message').textContent = data.result.message || 'There was an error processing your order. Please try again.';
+                                var errorModal = new bootstrap.Modal(document.getElementById('orderErrorModal'));
+                                errorModal.show();
+                            }
+                        })
+                        .catch(function(error) {
+                            console.error('Error:', error);
+                            document.getElementById('error-message').textContent = 'There was an error processing your order. Please try again.';
+                            var errorModal = new bootstrap.Modal(document.getElementById('orderErrorModal'));
+                            errorModal.show();
+                        });
+                    }
+                    
+                    // Clear the cart after order is placed
+                    function clearCart() {
+                        var quantityInputs = document.querySelectorAll('.item-quantity');
+                        for (var i = 0; i &lt; quantityInputs.length; i++) {
+                            quantityInputs[i].value = 0;
+                        }
+                        updateCart();
+                    }
+                </script>
+            </t>
+        </t>
+    </template>
+
+
+
+    <!-- My Services Template -->
+    <template id="hotel_my_services_template" name="My Services">
+        <t t-call="website.layout">
+             <t t-set="head">
+                <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+            </t>
+            <t t-if="error_msg">
+                <div class="alert alert-danger text-center mt-3" role="alert">
+                    <t t-esc="error_msg" />
+                    <a href="/current/bookings" class="btn btn-primary ms-2">Go to Bookings</a>
+                </div>
+            </t>
+            <t t-else="">
+                <div class="container py-5">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h3>My Services</h3>
+                        <a t-attf-href="{{ '/current/bookings' if booking.booking_status in ['confirm', 'checkin'] else '/my/bookings' }}" class="btn btn-outline-secondary">
+                            <i class="fa fa-arrow-left me-2"></i>Back to Bookings
+                        </a>
+                    </div>
+
+                    <!-- Transportation Services -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="card-title mb-0">
+                                <i class="fa fa-car me-2"></i>Transportation Services </h5>
+                        </div>
+                        <div class="card-body">
+                            <t t-if="not transportation_services">
+                                <p class="text-muted mb-0">No transportation services found.</p>
+                            </t>
+                            <t t-else="">
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>Vehicle</th>
+                                                <th>Pickup</th>
+                                                <th>Drop</th>
+                                                <th>Date</th>
+                                                <th>Amount</th>
+                                                <th>Status</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <t t-foreach="transportation_services" t-as="service">
+                                                <tr>
+                                                    <td>
+                                                        <t t-esc="service.vehicle_id.vehicel_name" />
+                                                    </td>
+                                                    <td>
+                                                        <t t-esc="service.pickup_location" />
+                                                    </td>
+                                                    <td>
+                                                        <t t-esc="service.drop_location" />
+                                                    </td>
+                                                    <td>
+                                                        <t t-esc="service.service_date + datetime.timedelta(hours=5, minutes=30)" />
+                                                    </td>
+                                                    <td>
+                                                        <t t-esc="service.vehicle_id.company_id.currency_id.symbol"/><t t-esc="'{:.2f}'.format(service.total_price)" />
+                                                    </td>
+                                                    <td>
+                                                        <span
+                                                            t-attf-class="badge {{service.status == 'done' and 'bg-success' or 'bg-warning'}}">
+                                                            <t t-esc="service.status" />
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        <t t-if="service.status != 'done'">
+                                                            <a
+                                                                t-attf-href="/hotel/edit-transportation/#{service.id}"
+                                                                class="btn btn-sm btn-outline-primary me-2">
+                                                                <i class="fa fa-edit"></i>
+                                                            </a>
+                                                            <a
+                                                                t-attf-href="/hotel/delete-transportation/#{service.id}"
+                                                                class="btn btn-sm btn-outline-danger"
+                                                                onclick="return confirm('Are you sure you want to delete this service?')">
+                                                                <i class="fa fa-trash"></i>
+                                                            </a>
+                                                        </t>
+                                                    </td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+
+                    <!-- Laundry Services -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="card-title mb-0">
+                                <i class="fa-solid fa-shirt me-2"></i>Laundry Services </h5>
+                        </div>
+                        <div class="card-body">
+                            <t t-if="not laundry_services">
+                                <p class="text-muted mb-0">No laundry services found.</p>
+                            </t>
+                            <t t-else="">
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>Date</th>
+                                                <th>Items</th>
+                                                <th>Total Price</th>
+                                                <th>Status</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <t t-foreach="laundry_services" t-as="service">
+                                                <tr>
+                                                    <td>
+                                                        <t
+                                                            t-esc="service.date + datetime.timedelta(hours=5, minutes=30)" />
+                                                    </td>
+                                                    <td>
+                                                        <ul class="list-unstyled mb-0">
+                                                            <t t-foreach="service.item_id"
+                                                                t-as="item">
+                                                                <li><t t-esc="item.name" /> (<t
+                                                                        t-esc="item.quantity" />)</li>
+                                                            </t>
+                                                        </ul>
+                                                    </td>
+                                                    <td><t t-esc = "booking.company_id.currency_id.symbol"/><t t-esc="'%.2f' % service.total_price" /></td>
+                                                    <td>
+                                                        <span
+                                                            t-attf-class="badge {{service.status == 'done' and 'bg-success' or (service.status == 'pending' and 'bg-warning' or 'bg-secondary')}}">
+                                                            <t t-esc="service.status" />
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        <t t-if="service.status != 'done'">
+                                                            <a
+                                                                t-attf-href="/hotel/edit-laundry/#{service.id}"
+                                                                class="btn btn-sm btn-outline-primary me-2">
+                                                                <i class="fa fa-edit"></i>
+                                                            </a>
+                                                            <a
+                                                                t-attf-href="/hotel/delete-laundry/#{service.id}"
+                                                                class="btn btn-sm btn-outline-danger"
+                                                                onclick="return confirm('Are you sure you want to delete this service?')">
+                                                                <i class="fa fa-trash"></i>
+                                                            </a>
+                                                        </t>
+                                                    </td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+
+                    <!-- Restaurant Services -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-hamburger me-2"></i>Restaurant Services </h5>
+                        </div>
+                        <div class="card-body">
+                            <t t-if="not restaurant_services">
+                                <p class="text-muted mb-0">No restaurant services found.</p>
+                            </t>
+                            <t t-else="">
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>Item</th>
+                                                <th>Quantity</th>
+                                                <th>Price</th>
+                                                <th>Subtotal</th>
+                                                <th>Status</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <t t-foreach="restaurant_services" t-as="service">
+                                                <tr>
+                                                    <td>
+                                                        <t t-esc="service.product_id.name" />
+                                                    </td>
+                                                    <td>
+                                                        <t t-esc="service.quantity" />
+                                                    </td>
+                                                    <td><t t-esc = "booking.company_id.currency_id.symbol"/><t t-esc="'%.2f' % service.price" /></td>
+                                                    <td><t t-esc = "booking.company_id.currency_id.symbol"/><t t-esc="'%.2f' % service.subtotal" /></td>
+                                                    <td>
+                                                        <span
+                                                            t-attf-class="badge {{service.order_state == 'Done' and 'bg-success' or 'bg-warning'}}">
+                                                            <t t-esc="service.order_state" />
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        <t t-if="service.order_state != 'Done'">
+                                                            <a
+                                                                t-attf-href="/hotel/edit-restaurant-service/#{service.id}"
+                                                                class="btn btn-sm btn-outline-primary me-2">
+                                                                <i class="fa fa-edit"></i>
+                                                            </a>
+                                                            <a
+                                                                t-attf-href="/hotel/delete-restaurant-service/#{service.id}"
+                                                                class="btn btn-sm btn-outline-danger"
+                                                                onclick="return confirm('Are you sure you want to delete this service?')">
+                                                                <i class="fa fa-trash"></i>
+                                                            </a>
+                                                        </t>
+                                                    </td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <!-- Edit Transportation Template -->
+    <template id="hotel_edit_transportation_template" name="Edit Transportation">
+        <t t-call="website.layout">
+            <div class="container py-5">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1>Edit Transportation Service</h1>
+                    <a t-attf-href="/hotel/my-services/#{service.room_booking_id.id}"
+                        class="btn btn-outline-secondary">
+                        <i class="fa fa-arrow-left me-2"></i>Back to Services </a>
+                </div>
+
+                <div class="card">
+                    <div class="card-body">
+                        <form id="transportationForm" action="javascript:updateTransportation();">
+                            <!-- <input type="hidden" name="csrf_token"
+                                t-att-value="request.csrf_token()" /> -->
+                            <input type="hidden" name="service_id" t-att-value="service.id" />
+
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="vehical_id" class="form-label">Vehicle</label>
+                                    <select class="form-select" id="vehical_id" name="vehical_id"
+                                        required="required">
+                                        <t t-foreach="vehicles" t-as="vehicle">
+                                            <option t-att-value="vehicle.id"
+                                                t-att-selected="vehicle.id == service.vehicle_id.id">
+                                                <t t-esc="vehicle.vehicel_name" /> - <t t-esc = "vehicle.company_id.currency_id.symbol"/><t
+                                                    t-esc="vehicle.vehicel_price" /> per km </option>
+                                        </t>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="pickup_location" class="form-label">Pickup Location</label>
+                                    <input type="text" class="form-control" id="pickup_location"
+                                        name="pickup_location"
+                                        t-att-value="service.pickup_location" required="required" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="drop_location" class="form-label">Drop Location</label>
+                                    <input type="text" class="form-control" id="drop_location"
+                                        name="drop_location"
+                                        t-att-value="service.drop_location" required="required" />
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="kilometers" class="form-label">Kilometers</label>
+                                    <input type="number" class="form-control" id="kilometers"
+                                        name="kilometers" t-att-value="service.kilometers" onchange="javascript:calculateTotalAmount();" required="required" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="service_date" class="form-label">Service Date</label>
+                                    <input type="datetime-local" class="form-control"
+                                        id="service_date" name="service_date"
+                                        t-att-value="(service.service_date + datetime.timedelta(hours=5, minutes=30)).strftime('%Y-%m-%dT%H:%M')"
+                                        required="required" />
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="total_amount" class="form-label">Total Amount</label>
+                                    <input type="number" class="form-control" id="total_amount"
+                                        name="total_amount"
+                                        t-att-value="service.total_price" readonly="readonly"
+                                        required="required" />
+                                </div>
+                            </div>
+
+                            <div class="text-end">
+                                <button type="submit" class="btn btn-primary">Update Transportation</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <script type="text/javascript">
+                function calculateTotalAmount() {
+                    const kilometers = document.getElementById('kilometers').value;
+                    if (kilometers &lt; 0) {
+                        alert("Provide Valid Kilometers.");
+                        return false;
+                    }
+                    const vehicleSelect = document.getElementById('vehical_id');
+                    const selectedOption = vehicleSelect.options[vehicleSelect.selectedIndex];
+                    const vehiclePrice = selectedOption.text.split('<t t-esc = "vehicle.company_id.currency_id.symbol"/>')[1].split(' ')[0];
+                    const totalAmount = kilometers * vehiclePrice;
+                    document.getElementById('total_amount').value = totalAmount;
+                    return true;
+                }
+
+                function updateTransportation() {
+                var valid = calculateTotalAmount();
+                if (!valid){
+                    return;
+                }
+                var form = document.getElementById('transportationForm');
+                var formData = new FormData(form);
+                const formDataObj = {};
+                
+                formData.forEach((value, key) => {
+                    formDataObj[key] = value;
+                });
+
+                fetch('/guest/transportation/update', {
+                    method: 'POST',
+                    headers: {
+                    'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formDataObj)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.result.success) {
+                    alert(data.result.message);
+                    window.location.href = data.result.url;
+                    } else {
+                    alert(data.result.message || 'An error occurred updating the transportation service');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred while processing your request');
+                });
+                }
+                document.addEventListener("DOMContentLoaded", function () {
+                });
+                </script>
+        </t>
+    </template>
+
+    <!-- Edit Laundry Template -->
+    <template id="hotel_edit_laundry_template" name="Edit Laundry">
+        <t t-call="website.layout">
+            <t t-set="head">
+                <meta t-att-name="'csrf-token'" t-att-content="request.csrf_token()" />
+            </t>
+            <div class="container py-5">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1>Edit Laundry Service</h1>
+                    <a t-attf-href="/hotel/my-services/#{service.room_booking_id.id}"
+                        class="btn btn-outline-secondary">
+                        <i class="fa fa-arrow-left me-2"></i>Back to Services </a>
+                </div>
+
+                <div class="card">
+                    <div class="card-body">
+                        <form id="laundryForm" action="javascript:updateLaundry()">
+                            <input type="hidden" name="csrf_token"
+                                t-att-value="request.csrf_token()" />
+                            <input type="hidden" name="service_id" t-att-value="service.id" />
+
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="date" class="form-label">Pickup Date &amp; Time</label>
+                                    <input type="datetime-local" class="form-control" id="date"
+                                        name="date"
+                                        t-att-value="(service.date + datetime.timedelta(hours=5, minutes=30)).strftime('%Y-%m-%dT%H:%M')"
+                                        required="required" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="laundry_price" class="form-label">Price Per Item</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><t t-esc = "service.company_id.currency_id.symbol"/></span>
+                                        <input type="number" class="form-control"
+                                            name="laundry_price" id="laundry_price"
+                                            t-att-value="default_laundry_price" readonly="readonly" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="card mb-4">
+                                <div class="card-header bg-light">
+                                    <h4 class="card-title mb-0">Laundry Items</h4>
+                                </div>
+                                <div class="card-body">
+                                    <table class="table table-bordered table-hover"
+                                        id="laundry_items_table">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Item Name</th>
+                                                <th style="width: 150px">Quantity</th>
+                                                <th style="width: 100px">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="itemsTableBody">
+                                            <t t-foreach="service.item_id" t-as="item">
+                                                <tr class="item-row">
+                                                    <td>
+                                                        <input type="text"
+                                                            class="form-control item-name"
+                                                            name="item_name[]"
+                                                            t-att-value="item.name"
+                                                            placeholder="Item Name"
+                                                            required="required" />
+                                                    </td>
+                                                    <td>
+                                                        <input type="number"
+                                                            class="form-control item-quantity"
+                                                            name="item_quantity[]"
+                                                            t-att-value="item.quantity"
+                                                            placeholder="Qty" min="1"
+                                                            required="required" />
+                                                    </td>
+                                                    <td>
+                                                        <button type="button"
+                                                            class="btn btn-danger btn-sm remove-btn">
+                                                            <i class="fa fa-trash" /> Remove </button>
+                                                    </td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                    <button type="button" class="btn btn-success" id="add_item_btn">
+                                        <i class="fa fa-plus" /> Add Item </button>
+                                </div>
+                            </div>
+
+                            <div class="row mb-4">
+                                <div class="col-md-6">
+                                    <label for="total_quantity" class="form-label">Total Quantity</label>
+                                    <input type="number" class="form-control" name="total_quantity"
+                                        id="total_quantity" readonly="readonly" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="total_price" class="form-label">Total Price</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><t t-esc = "service.company_id.currency_id.symbol"/></span>
+                                        <input type="number" class="form-control" name="total_price"
+                                            id="total_price" readonly="readonly" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="notes" class="form-label">Special Instructions</label>
+                                <textarea class="form-control" id="notes" name="notes" rows="3"
+                                    t-att-value="service.notes"></textarea>
+                            </div>
+
+                            <div class="text-end">
+                                <button type="submit" class="btn btn-primary">Update Laundry Service</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    const addItemBtn = document.getElementById('add_item_btn');
+                    const itemsTableBody = document.getElementById('itemsTableBody');
+                    const totalQuantityInput = document.getElementById('total_quantity');
+                    const totalPriceInput = document.getElementById('total_price');
+                    const laundryPriceInput = document.getElementById('laundry_price');
+
+                    function updateTotals() {
+                    let totalQuantity = 0;
+                    const itemRows = itemsTableBody.getElementsByClassName('item-row');
+                    
+                    for (let row of itemRows) {
+                        const quantity = parseInt(row.querySelector('.item-quantity').value) || 0;
+                        totalQuantity += quantity;
+                    }
+
+                    totalQuantityInput.value = totalQuantity;
+                    totalPriceInput.value = totalQuantity * parseFloat(laundryPriceInput.value);
+                    }
+
+                    function addItemRow() {
+                    const newRow = document.createElement('tr');
+                    newRow.className = 'item-row';
+                    newRow.innerHTML = `
+                        <td>
+                        <input type="text" class="form-control item-name" name="item_name[]"
+                            placeholder="Item Name" required="required" />
+                        </td>
+                        <td>
+                        <input type="number" class="form-control item-quantity" name="item_quantity[]"
+                            placeholder="Qty" value="1" min="1" required="required" />
+                        </td>
+                        <td>
+                        <button type="button" class="btn btn-danger btn-sm remove-btn">
+                            <i class="fa fa-trash"></i> Remove
+                        </button>
+                        </td>
+                    `;
+                    itemsTableBody.appendChild(newRow);
+                    updateTotals();
+                    }
+
+                    itemsTableBody.addEventListener('click', function (e) {
+                    if (e.target.closest('.remove-btn')) {
+                        e.target.closest('.item-row').remove();
+                        updateTotals();
+                    }
+                    });
+
+                    itemsTableBody.addEventListener('change', function (e) {
+                    if (e.target.classList.contains('item-quantity')) {
+                        updateTotals();
+                    }
+                    });
+
+                    addItemBtn.addEventListener('click', addItemRow);
+
+                    // Initialize totals
+                    updateTotals();
+                });
+
+                function updateLaundry() {
+                    var form = document.getElementById('laundryForm');
+                    var formData = new FormData(form);
+                    const formDataObj = {};
+
+                    formData.forEach((value, key) => {
+                    formDataObj[key] = value;
+                    });
+
+                    // Convert items to array
+                    const items = [];
+                    const itemRows = document.getElementsByClassName('item-row');
+                    
+                    for (let row of itemRows) {
+                    items.push({
+                        name: row.querySelector('.item-name').value,
+                        quantity: row.querySelector('.item-quantity').value
+                    });
+                    }
+
+                    formDataObj.items = items;
+
+                    fetch('/guest/laundry/update', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formDataObj)
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                    if (data.result.success) {
+                        alert(data.result.message);
+                        window.location.href = data.result.url;
+                    } else {
+                        alert(data.result.message || 'An error occurred updating the laundry service');
+                    }
+                    })
+                    .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred while processing your request');
+                    });
+                }
+                </script>
+        </t>
+    </template>
+
+    <!-- Edit Restaurant Service Template -->
+    <template id="hotel_edit_restaurant_service_template" name="Edit Restaurant Service">
+        <t t-call="website.layout">
+            <div class="container py-5">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h1>Edit Restaurant Service</h1>
+                    <a t-attf-href="/hotel/my-services/#{service.room_booking_id.id}"
+                        class="btn btn-outline-secondary">
+                        <i class="fa fa-arrow-left me-2"></i>Back to Services </a>
+                </div>
+
+                <div class="card">
+                    <div class="card-body">
+                        <form id="restaurantForm" action="javascript:updateRestaurant()">
+                            <input type="hidden" name="csrf_token"
+                                t-att-value="request.csrf_token()" />
+                            <input type="hidden" name="service_id" t-att-value="service.id" />
+
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="product_id" class="form-label">Menu Item</label>
+                                    <select class="form-select" id="product_id" name="product_id"
+                                        required="required">
+                                        <t t-foreach="menu_items" t-as="item">
+                                            <option t-att-value="item.id"
+                                                t-att-selected="item.id == service.product_id.id">
+                                                <t t-esc="item.name" /> - <t t-esc = "service.room_booking_id.company_id.currency_id.symbol"/><t
+                                                    t-esc="item.list_price" />
+                                            </option>
+                                        </t>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="quantity" class="form-label">Quantity</label>
+                                    <input type="number" class="form-control" id="quantity"
+                                        name="quantity"
+                                        t-att-value="service.quantity" min="1" required="required" />
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="price" class="form-label">Price</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><t t-esc = "service.room_booking_id.company_id.currency_id.symbol"/></span>
+                                        <input type="number" class="form-control" id="price"
+                                            name="price"
+                                            t-att-value="service.price" readonly="readonly" />
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="subtotal" class="form-label">Subtotal</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><t t-esc = "service.room_booking_id.company_id.currency_id.symbol"/></span>
+                                        <input type="number" class="form-control" id="subtotal"
+                                            name="subtotal"
+                                            t-att-value="service.subtotal" readonly="readonly" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="notes" class="form-label">Special Instructions</label>
+                                <textarea class="form-control" id="notes" name="notes" rows="3"
+                                    t-att-value="service.notes"></textarea>
+                            </div>
+
+                            <div class="text-end">
+                                <button type="submit" class="btn btn-primary">Update Restaurant
+                                    Service</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    const productSelect = document.getElementById('product_id');
+                    const quantityInput = document.getElementById('quantity');
+                    const priceInput = document.getElementById('price');
+                    const subtotalInput = document.getElementById('subtotal');
+
+                    function updateSubtotal() {
+                        const quantity = parseFloat(quantityInput.value) || 0;
+                        const price = parseFloat(priceInput.value) || 0;
+                        subtotalInput.value = quantity * price;
+                    }
+
+                    productSelect.addEventListener('change', function() {
+                        const selectedOption = this.options[this.selectedIndex];
+                        const price = selectedOption.text.split('<t t-esc = "service.room_booking_id.company_id.currency_id.symbol"/>')[1];
+                        priceInput.value = price;
+                        updateSubtotal();
+                    });
+
+                    quantityInput.addEventListener('change', updateSubtotal);
+
+                    // Initialize subtotal
+                    updateSubtotal();
+                });
+
+                function updateRestaurant() {
+                    var form = document.getElementById('restaurantForm');
+                    var formData = new FormData(form);
+                    const formDataObj = {};
+                    formData.forEach((value, key) => {
+                        formDataObj[key] = value;
+                    });
+
+                    fetch('/guest/restaurant-service/update', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                            body: JSON.stringify(formDataObj)
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.result.success) {
+                            alert(data.result.message);
+                            window.location.href = data.result.url;
+                        } else {
+                            alert(data.result.message || 'An error occurred updating the restaurant service');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        alert('An error occurred while processing your request');
+                    });
+                }
+            </script>
+        </t>
+    </template>
+</odoo>

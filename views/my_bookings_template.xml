@@ -1,0 +1,472 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="my_bookings_template" name="My Bookings">
+        <t t-call="website.layout">
+            <t t-set="head">
+                <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-kenU1KFdBIe4zVF0s0G1M5b4hcpxyD9F7jL+jjXkk+Q2h455rYXK/7HAuoJl+0I4" crossorigin="anonymous"></script>
+                <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+                <style>
+                    .action_button {
+                        width : 110px;
+                    }
+                </style>
+            </t>
+            <div class="container mt-4">
+                <t t-if="not room_bookings and not hall_bookings">
+                    <div class="alert alert-info text-center mt-3">
+                        <i class="fa fa-info-circle"/> You don't have any bookings yet <a href="/" class="alert-link">Book Now</a>.
+                    </div>
+                </t>
+
+                <t t-if="room_bookings or hall_bookings">
+                    <!-- Search Box -->
+                    <div class="row mb-3">
+                        <div class="col-md-6 offset-md-3">
+                            <input type="text" id="search-bookings" class="form-control" placeholder="Search by Booking Details for Room/Hall" />
+                        </div>
+                    </div>
+
+                    <!-- Room Bookings Section -->
+                    <t t-if="room_bookings">
+                        <div class="card mb-4">
+                            <div class="card-header bg-primary text-white">
+                                <h5 class="card-title mb-0 text-center">My Room Bookings</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>Booking#</th>
+                                                <th>Room#</th>
+                                                <th>Check-In</th>
+                                                <th>Check-Out</th>
+                                                <th>Total</th>
+                                                <th>Paid</th>
+                                                <th>Status</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="room-bookings-container-table">
+                                            <t t-foreach="room_bookings" t-as="booking">
+                                                <tr class="booking-tr" t-att-onclick="'openBookingModal(' + str(booking.id) + ', \'room\')'">
+                                                    <td><t t-esc="booking.booking_id" /></td>
+                                                    <td><t t-esc="booking.room_id.room_no" /></td>
+                                                    <td><t t-esc="booking.check_in_date" /></td>
+                                                    <td><t t-esc="booking.check_out_date" /></td>
+                                                    <td><t t-esc="booking.company_id.currency_id.symbol"/><t t-esc="'%.2f' % booking.total_price" /></td>
+                                                    <td><t t-esc="booking.company_id.currency_id.symbol"/><t t-esc="'%.2f' % booking.amount_paid" /></td>
+                                                    <td>
+                                                        <span t-attf-class="badge {{booking.booking_status == 'checkout' and 'bg-success' or 'bg-danger'}}">
+                                                            <t t-esc="booking.booking_status" />
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        <div class="row">
+                                                            <div class="col-12 mb-1">
+                                                                <a t-attf-href="/hotel/my-services/#{booking.id}" class="btn btn-sm btn-outline-primary action_button" title="View Services">
+                                                                    <i class="fa fa-concierge-bell"></i> Services
+                                                                </a>
+                                                            </div>
+                                                            <div class="col-12 mb-1">
+                                                                <a t-attf-href="/hotel/#{booking.id}/room-invoice?download=true" class="btn btn-sm btn-outline-primary action_button" title="Download Invoice">
+                                                                    <i class="fa fa-file-invoice"></i> Invoice
+                                                                </a>
+                                                            </div>
+                                                            <div class="col-12 mb-1">
+                                                                <a t-attf-href="/hotel/#{booking.id}/room-payment-slip" class="btn btn-sm btn-outline-primary action_button" title="Download Payment Slip">
+                                                                    <i class="fa fa-download"></i> Payment Slip
+                                                                </a>
+                                                            </div>
+                                                        </div>
+                                                    </td>                                                    
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+
+                                    <!-- Room Pagination Controls -->
+                                    <div class="d-flex justify-content-center my-3">
+                                        <button id="room-prev-btn" class="btn btn-sm btn-outline-primary me-2" onclick="changeRoomPage('prev')">
+                                            <i class="fa fa-angle-left"></i>
+                                        </button>
+                                        <span id="room-page-number">Page 1</span>
+                                        <button id="room-next-btn" class="btn btn-sm btn-outline-primary ms-2" onclick="changeRoomPage('next')">
+                                            <i class="fa fa-angle-right"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- Hall Bookings Section -->
+                    <t t-if="hall_bookings">
+                        <div class="card mb-4">
+                            <div class="card-header bg-primary text-white">
+                                <h5 class="card-title mb-0 text-center">My Hall Bookings</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>Booking#</th>
+                                                <th>Hall#</th>
+                                                <th>Started</th>
+                                                <th>Completed</th>
+                                                <th>Total</th>
+                                                <th>Paid</th>
+                                                <th>Status</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="hall-bookings-container-table">
+                                            <t t-foreach="hall_bookings" t-as="booking">
+                                                <tr class="booking-tr" t-att-onclick="'openBookingModal(' + str(booking.id) + ', \'hall\')'">
+                                                    <td><t t-esc="booking.booking_id" /></td>
+                                                    <td><t t-esc="booking.hall_id.hall_no" /></td>
+                                                    <td><t t-esc="booking.ongoing_date" /></td>
+                                                    <td><t t-esc="booking.complete_date" /></td>
+                                                    <td><t t-esc="booking.company_id.currency_id.symbol"/><t t-esc="'%.2f' % booking.total_price" /></td>
+                                                    <td><t t-esc="booking.company_id.currency_id.symbol"/><t t-esc="'%.2f' % booking.amount_paid" /></td>
+                                                    <td>
+                                                        <span t-attf-class="badge {{booking.booking_status == 'completed' and 'bg-success' or 'bg-danger'}}">
+                                                            <t t-esc="booking.booking_status" />
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        <div class="row">
+                                                            <div class="col-12 mb-1">
+                                                                <a t-attf-href="/hotel/#{booking.id}/hall-invoice?download=true" class="btn btn-sm btn-outline-primary action_button" title="Download Invoice">
+                                                                    <i class="fa fa-file-invoice"/> Invoice
+                                                                </a>
+                                                            </div>
+                                                            <div class="col-12 mb-1">
+                                                                <a t-attf-href="/hotel/#{booking.id}/hall-payment-slip" class="btn btn-sm btn-outline-primary action_button" title="Download Payment Slip">
+                                                                    <i class="fa fa-download"/> Payment Slip
+                                                                </a>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+
+                                    <!-- Hall Pagination Controls -->
+                                    <div class="d-flex justify-content-center my-3">
+                                        <button id="hall-prev-btn" class="btn btn-sm btn-outline-primary me-2" onclick="changeHallPage('prev')">
+                                            <i class="fa fa-angle-left"></i>
+                                        </button>
+                                        <span id="hall-page-number">Page 1</span>
+                                        <button id="hall-next-btn" class="btn btn-sm btn-outline-primary ms-2" onclick="changeHallPage('next')">
+                                            <i class="fa fa-angle-right"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- Single Dynamic Modal -->
+                    <div class="modal fade" id="cardModal" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered" style="max-width: 600px;">
+                            <div class="modal-content">
+                                <div class="modal-header bg-primary text-white position-relative">
+                                    <h5 class="modal-title" id="booking-id">Booking Reference: </h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="card h-100 shadow-sm">
+                                        <div class="card-body">
+                                            <div class="mb-3" id="details-section">
+                                                <!-- Dynamic content will be inserted here -->
+                                            </div>
+                                            <span id="booking-status" class="badge position-absolute top-0 end-0 p-2 mt-2 me-2 bg-success">Checked Out</span>
+                                            <div class="mb-3">
+                                                <h6 class="text-muted">Payment Details</h6>
+                                                <p class="mb-1"><i class="fa fa-money-bill"></i> Total Price: <t t-esc="booking.company_id.currency_id.symbol"/><span id="total-price"></span></p>
+                                                <p class="mb-1"><i class="fa fa-credit-card"></i> Amount Paid: <t t-esc="booking.company_id.currency_id.symbol"/><span id="amount-paid"></span></p>
+                                            </div>
+                                            <div class="mb-3">
+                                                <h6 class="text-muted">Extra Charges</h6>
+                                                <div id="extra-charges-list">
+                                                    <!-- Extra charges will be listed here -->
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="modal-footer bg-light">
+                                    <div class="d-flex justify-content-between align-items-center w-100">
+                                        <a href="#" id="view-services-link" class="btn btn-outline-primary custom-btn">
+                                            <i class="fa fa-concierge-bell"></i> View Services
+                                        </a>
+                                        <span class="text-muted">
+                                            <i class="fa fa-building"></i> <span id="company-name"></span>
+                                        </span>
+                                        <a href="#" id="invoice-link" class="btn btn-outline-primary custom-btn">
+                                            <i class="fa fa-file-invoice"></i> Download Invoice
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <style>
+                        .custom-btn {
+                            padding: 0.375rem 0.75rem;
+                            font-size: 14px;
+                        }
+                    </style>
+                    
+
+                    <t t-if="not room_bookings">
+                        <div class="alert alert-info text-center mt-3">
+                            <i class="fa fa-info-circle"/> You don't have any Room Bookings <a href="/" class="alert-link">Book Now</a>.
+                        </div>
+                    </t>
+                    <t t-if="not hall_bookings">
+                        <div class="alert alert-info text-center mt-3">
+                            <i class="fa fa-info-circle"/> You don't have any Hall Bookings <a href="/" class="alert-link">Book Now</a>.
+                        </div>
+                    </t>
+                </t>
+            </div>
+        </t>
+
+        <script>
+            let currentRoomPage = 1;
+            let currentHallPage = 1;
+            const rowsPerPage = 5;
+            let roomBookings = Array.from(document.querySelectorAll('#room-bookings-container-table .booking-tr'));
+            let hallBookings = Array.from(document.querySelectorAll('#hall-bookings-container-table .booking-tr'));
+
+            // Apply search filter and update display for both room and hall bookings
+            function applySearchFilter() {
+                const searchTerm = document.getElementById('search-bookings').value.toLowerCase();
+
+                // Filter room bookings
+                roomBookings.forEach(function(row) {
+                    let rowContainsSearchTerm = false;
+                    const cells = row.querySelectorAll('td');
+                    cells.forEach(function(cell) {
+                        if (cell.innerText.toLowerCase().includes(searchTerm)) {
+                            rowContainsSearchTerm = true;
+                        }
+                    });
+                    if (rowContainsSearchTerm) {
+                        row.classList.add('search-match');
+                    } else {
+                        row.classList.remove('search-match');
+                    }
+                });
+
+                // Filter hall bookings
+                hallBookings.forEach(function(row) {
+                    let rowContainsSearchTerm = false;
+                    const cells = row.querySelectorAll('td');
+                    cells.forEach(function(cell) {
+                        if (cell.innerText.toLowerCase().includes(searchTerm)) {
+                            rowContainsSearchTerm = true;
+                        }
+                    });
+                    if (rowContainsSearchTerm) {
+                        row.classList.add('search-match');
+                    } else {
+                        row.classList.remove('search-match');
+                    }
+                });
+
+                // Reset and display both pages
+                currentRoomPage = 1;
+                displayRoomPage(currentRoomPage);
+                currentHallPage = 1;
+                displayHallPage(currentHallPage);
+            }
+
+            // Display room bookings page
+            function displayRoomPage(page) {
+                const filteredRows = roomBookings.filter(row => row.classList.contains('search-match'));
+                const totalFilteredRows = filteredRows.length;
+                const totalPages = Math.ceil(totalFilteredRows / rowsPerPage);
+
+                const startIndex = (page - 1) * rowsPerPage;
+                const endIndex = Math.min(startIndex + rowsPerPage, totalFilteredRows);
+
+                roomBookings.forEach(row => row.style.display = 'none');
+                const rowsToShow = filteredRows.slice(startIndex, endIndex);
+                rowsToShow.forEach(row => row.style.display = '');
+
+                document.getElementById('room-page-number').innerText = `Page ${page} of ${totalPages}`;
+                document.getElementById('room-prev-btn').disabled = page === 1;
+                document.getElementById('room-next-btn').disabled = page === totalPages || totalPages === 0;
+            }
+
+            // Display hall bookings page
+            function displayHallPage(page) {
+                const filteredRows = hallBookings.filter(row => row.classList.contains('search-match'));
+                const totalFilteredRows = filteredRows.length;
+                const totalPages = Math.ceil(totalFilteredRows / rowsPerPage);
+
+                const startIndex = (page - 1) * rowsPerPage;
+                const endIndex = Math.min(startIndex + rowsPerPage, totalFilteredRows);
+
+                hallBookings.forEach(row => row.style.display = 'none');
+                const rowsToShow = filteredRows.slice(startIndex, endIndex);
+                rowsToShow.forEach(row => row.style.display = '');
+
+                document.getElementById('hall-page-number').innerText = `Page ${page} of ${totalPages}`;
+                document.getElementById('hall-prev-btn').disabled = page === 1;
+                document.getElementById('hall-next-btn').disabled = page === totalPages || totalPages === 0;
+            }
+
+            // Change room page
+            function changeRoomPage(direction) {
+                const filteredRows = roomBookings.filter(row => row.classList.contains('search-match'));
+                const totalFilteredRows = filteredRows.length;
+                const totalPages = Math.ceil(totalFilteredRows / rowsPerPage);
+
+                if (direction === 'next' &amp;&amp; currentRoomPage &lt; totalPages) {
+                    currentRoomPage++;
+                } else if (direction === 'prev' &amp;&amp; currentRoomPage > 1) {
+                    currentRoomPage--;
+                }
+                displayRoomPage(currentRoomPage);
+            }
+
+            // Change hall page
+            function changeHallPage(direction) {
+                const filteredRows = hallBookings.filter(row => row.classList.contains('search-match'));
+                const totalFilteredRows = filteredRows.length;
+                const totalPages = Math.ceil(totalFilteredRows / rowsPerPage);
+
+                if (direction === 'next' &amp;&amp; currentHallPage &lt; totalPages) {
+                    currentHallPage++;
+                } else if (direction === 'prev' &amp;&amp; currentHallPage > 1) {
+                    currentHallPage--;
+                }
+                displayHallPage(currentHallPage);
+            }
+
+            // Open modal with dynamic content based on booking type
+            function openBookingModal(booking_id, place) {
+                var data = { 'booking_id': booking_id, 'place': place };
+                fetch('/set_booking_id', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.result.success) {
+                        var booking = data.result.data[0];
+                        document.getElementById('booking-id').textContent = `Booking Reference: ${booking.booking_id}`;
+                        var detailsSection = document.getElementById('details-section');
+                        
+                        // Set dynamic details based on place
+                        if (place === 'room') {
+                            detailsSection.innerHTML = `
+                                <h6 class="text-muted">Room Details</h6>
+                                <p class="mb-1"><i class="fa fa-bed"></i> Room: ${booking.room_no}</p>
+                                <p class="mb-1"><i class="fa fa-users"></i> Capacity: ${booking.room_capacity} persons</p>
+                                <h6 class="text-muted">Booking Details</h6>
+                                <p class="mb-1"><i class="fa fa-calendar-check"></i> Check-in: ${booking.check_in_date}</p>
+                                <p class="mb-1"><i class="fa fa-calendar-times"></i> Check-out: ${booking.check_out_date}</p>
+                            `;
+                        } else if (place === 'hall') {
+                            detailsSection.innerHTML = `
+                                <h6 class="text-muted">Hall Details</h6>
+                                <p class="mb-1"><i class="fa fa-bed"></i> Hall: ${booking.hall_no}</p>
+                                <p class="mb-1"><i class="fa fa-users"></i> Capacity: ${booking.hall_capacity} persons</p>
+                                <h6 class="text-muted">Booking Details</h6>
+                                <p class="mb-1"><i class="fa fa-calendar-check"></i> Ongoing: ${booking.ongoing_date}</p>
+                                <p class="mb-1"><i class="fa fa-calendar-times"></i> Complete: ${booking.complete_date}</p>
+                            `;
+                        }
+            
+                        document.getElementById('total-price').textContent = booking.total_price.toFixed(2);
+                        document.getElementById('amount-paid').textContent = booking.amount_paid.toFixed(2);
+            
+                        // Display Charges
+                        var extraChargesList = document.getElementById('extra-charges-list');
+                        extraChargesList.innerHTML = '';
+                        if (booking.extra_charges.length > 0 || booking.laundry_charges.length > 0 || booking.transportation_charges.length > 0 || booking.restaurant_charges.length > 0) {
+                            // Display extra charges
+                            if (booking.extra_charges.length > 0) {       
+                                booking.extra_charges.forEach(charge => {
+                                    var chargeItem = document.createElement('p');
+                                    chargeItem.classList.add('mb-1');
+                                    chargeItem.innerHTML = `<i class="fa fa-plus-circle"></i> ${charge.name}: <strong>${booking.currency_symbol}${charge.price.toFixed(2)}</strong>`;
+                                    extraChargesList.appendChild(chargeItem);
+                                });
+                            }
+                        
+                            // Display laundry charges
+                            if (booking.laundry_charges.length > 0) {
+                                booking.laundry_charges.forEach(charge => {
+                                    var chargeItem = document.createElement('p');
+                                    chargeItem.classList.add('mb-1');
+                                    chargeItem.innerHTML = `<i class="fa fa-plus-circle"></i> ${charge.name}: <strong>${booking.currency_symbol}${charge.price.toFixed(2)}</strong>`;
+                                    extraChargesList.appendChild(chargeItem);
+                                });
+                            }
+                        
+                            // Display transportation charges
+                            if (booking.transportation_charges.length > 0) {
+                                booking.transportation_charges.forEach(charge => {
+                                    var chargeItem = document.createElement('p');
+                                    chargeItem.classList.add('mb-1');
+                                    chargeItem.innerHTML = `<i class="fa fa-plus-circle"></i> ${charge.name}: <strong>${booking.currency_symbol}${charge.price.toFixed(2)}</strong>`;
+                                    extraChargesList.appendChild(chargeItem);
+                                });
+                            }
+                        
+                            // Display restaurant charges
+                            if (booking.restaurant_charges.length > 0) {
+                                booking.restaurant_charges.forEach(charge => {
+                                    var chargeItem = document.createElement('p');
+                                    chargeItem.classList.add('mb-1');
+                                    chargeItem.innerHTML = `<i class="fa fa-plus-circle"></i> ${charge.name}: <strong>${booking.currency_symbol}${charge.price.toFixed(2)}</strong>`;
+                                    extraChargesList.appendChild(chargeItem);
+                                });
+                            }
+                        } else {
+                            extraChargesList.innerHTML = '<p>No charges available.</p>';
+                        }                        
+            
+                        var statusBadge = document.getElementById('booking-status');
+                        statusBadge.classList.remove('bg-success', 'bg-danger');
+                        if (place === 'room' &amp;&amp; booking.booking_status === 'checkout') {
+                            statusBadge.classList.add('bg-success');
+                            statusBadge.textContent = 'Checked Out';
+                        } else if (place === 'hall' &amp;&amp; booking.booking_status === 'completed') {
+                            statusBadge.classList.add('bg-success');
+                            statusBadge.textContent = 'Completed';
+                        } else if (booking.booking_status === 'cancel') {
+                            statusBadge.classList.add('bg-danger');
+                            statusBadge.textContent = 'Cancelled';
+                        }
+            
+                        document.getElementById('company-name').textContent = booking.company_id[1];
+                        document.getElementById('view-services-link').setAttribute('href', `/hotel/my-services/${booking.id}`);
+                        document.getElementById('invoice-link').setAttribute('href', `/hotel/${booking.id}/${place}-invoice?download=true`);
+            
+                        var cardModal = new bootstrap.Modal(document.getElementById('cardModal'));
+                        cardModal.show();
+                    } else {
+                        alert('Issue in Opening Record.');
+                    }
+                })
+                .catch(error => console.error('Error fetching data:', error));
+            }
+            
+
+            // Event listener and initial display
+            document.getElementById('search-bookings').addEventListener('input', applySearchFilter);
+            applySearchFilter(); // Initialize display
+        </script>
+    </template>
+</odoo>
